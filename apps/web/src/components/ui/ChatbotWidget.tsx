@@ -102,9 +102,11 @@ export function ChatbotWidget() {
       {open && (
         <div
           data-lenis-prevent
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
           className="glass-panel mb-3 flex h-[470px] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl shadow-2xl"
         >
-          <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/90 px-4 py-3">
+          <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/90 px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent)]/15 text-[var(--accent)]">
                 <Sparkles className="h-4 w-4" />
@@ -135,7 +137,9 @@ export function ChatbotWidget() {
 
           <div
             data-lenis-prevent
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5 text-xs"
+            onWheel={(e) => e.stopPropagation()}
+            tabIndex={0}
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5 text-xs outline-none"
           >
             {messages.map((m, idx) => (
               <div

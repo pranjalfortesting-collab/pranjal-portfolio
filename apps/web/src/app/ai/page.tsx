@@ -134,9 +134,14 @@ export default function AskAiPage() {
 
       <div
         data-lenis-prevent
+        onWheel={(e) => e.stopPropagation()}
+        onTouchMove={(e) => e.stopPropagation()}
         className="surface-card mt-6 flex h-[440px] flex-col justify-between rounded-2xl p-5"
       >
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
+        <div
+          tabIndex={0}
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1 outline-none"
+        >
           {messages.map((m, idx) => (
             <div
               key={idx}

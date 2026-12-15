@@ -44,6 +44,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       duration: 1.05,
       smoothWheel: true,
       touchMultiplier: 1.5,
+      prevent: (node) => Boolean(node.closest?.("[data-lenis-prevent]")),
     });
     let rafId = 0;
     const raf = (time: number) => {
