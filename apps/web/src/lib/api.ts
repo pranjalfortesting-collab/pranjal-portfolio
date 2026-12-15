@@ -437,7 +437,10 @@ export const FALLBACK_BLOG: BlogPost[] = [
 
 async function fetchJson<T>(path: string, fallback: T): Promise<T> {
   try {
-    const res = await fetch(`${API_BASE}${path}`, { next: { revalidate: 30 } });
+    const res = await fetch(`${API_BASE}${path}`, {
+      next: { revalidate: 30 },
+      signal: AbortSignal.timeout(4000),
+    });
     if (!res.ok) return fallback;
     return (await res.json()) as T;
   } catch {
