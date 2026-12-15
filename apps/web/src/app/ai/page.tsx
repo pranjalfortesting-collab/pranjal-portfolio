@@ -132,8 +132,11 @@ export default function AskAiPage() {
         ))}
       </div>
 
-      <div className="surface-card mt-6 flex h-[440px] flex-col justify-between rounded-2xl p-5">
-        <div className="space-y-4 overflow-y-auto pr-1">
+      <div
+        data-lenis-prevent
+        className="surface-card mt-6 flex h-[440px] flex-col justify-between rounded-2xl p-5"
+      >
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-1">
           {messages.map((m, idx) => (
             <div
               key={idx}

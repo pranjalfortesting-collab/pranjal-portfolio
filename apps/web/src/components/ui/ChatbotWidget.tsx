@@ -100,7 +100,10 @@ export function ChatbotWidget() {
   return (
     <div className="fixed bottom-5 right-5 z-50">
       {open && (
-        <div className="glass-panel mb-3 flex h-[470px] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl shadow-2xl">
+        <div
+          data-lenis-prevent
+          className="glass-panel mb-3 flex h-[470px] w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl shadow-2xl"
+        >
           <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/90 px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent)]/15 text-[var(--accent)]">
@@ -130,7 +133,10 @@ export function ChatbotWidget() {
             </div>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs">
+          <div
+            data-lenis-prevent
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5 text-xs"
+          >
             {messages.map((m, idx) => (
               <div
                 key={idx}
