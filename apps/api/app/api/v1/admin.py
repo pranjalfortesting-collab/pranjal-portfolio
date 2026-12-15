@@ -1,0 +1,334 @@
+from typing import Any, Dict, List
+
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import get_settings
+from app.core.security import (
+    client_ip,
+    create_access_token,
+    rate_limiter,
+    require_admin,
+    verify_password,
+)
+from app.db.session import get_db
+from app.models.portfolio import (
+    AIUsageLog,
+    AnalyticsEvent,
+    AuditLog,
+    BlogPost,
+    ContactInquiry,
+    Experience,
+    FeatureFlag,
+    Profile,
+    Project,
+    ResumeDocument,
+    Skill,
+)
+from app.schemas.portfolio import (
+    AdminLoginRequest,
+    BlogPostCreate,
+    BlogPostOut,
+    ContactOut,
+    ExperienceCreate,
+    ExperienceOut,
+    FeatureFlagOut,
+    FeatureFlagUpdate,
+    ProfileOut,
+    ProfileUpdate,
+    ProjectCreate,
+    ProjectOut,
+    SkillCreate,
+    SkillOut,
+    TokenResponse,
+)
+from app.services.rag import rebuild_knowledge_index
+
+router = APIRouter(prefix="/admin", tags=["Admin"])
+
+
+async def _audit(
+    db: AsyncSession,
+    actor: str,
+    action: str,
+    resource_type: str,
+    resource_id: str,
+    ip: str,
+    details: str = "",
+) -> None:
+    db.add(
+        AuditLog(
+            actor=actor,
+            action=action,
+            resource_type=resource_type,
+            resource_id=resource_id,
+            details=details,
+            ip_address=ip,
+        )
+    )
+
+
+@router.post("/login", response_model=TokenResponse)
+async def admin_login(payload: AdminLoginRequest, request: Request) -> TokenResponse:
+    rate_limiter.check(f"admin_login:{client_ip(request)}", limit=10, window_seconds=60)
+    settings = get_settings()
+    if payload.email.lower() != settings.ADMIN_EMAIL.lower() or not verify_password(
+        payload.password, settings.ADMIN_PASSWORD
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid administrator credentials.",
+        )
+    token = create_access_token(subject=payload.email, role="admin", settings=settings)
+    return TokenResponse(
+        access_token=token,
+        expires_in_minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES,
+    )
+
+
+@router.put("/profile", response_model=ProfileOut)
+async def update_profile(
+    payload: ProfileUpdate,
+    request: Request,
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> ProfileOut:
+    profile = await db.get(Profile, 1)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    for key, val in payload.model_dump(exclude_none=True).items():
+        setattr(profile, key, val)
+    await _audit(db, admin["sub"], "update_profile", "profile", "1", client_ip(request))
+    await db.commit()
+    await db.refresh(profile)
+    return ProfileOut.model_validate(profile)
+
+
+@router.get("/projects", response_model=List[ProjectOut])
+async def admin_list_projects(
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> List[ProjectOut]:
+    rows = (await db.execute(select(Project).order_by(Project.sort_order))).scalars().all()
+    return [ProjectOut.model_validate(r) for r in rows]
+
+
+@router.post("/projects", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
+async def admin_create_project(
+    payload: ProjectCreate,
+    request: Request,
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> ProjectOut:
+    proj = Project(**payload.model_dump())
+    db.add(proj)
+    await _audit(db, admin["sub"], "create_project", "project", payload.slug, client_ip(request))
+    await db.commit()
+    await db.refresh(proj)
+    return ProjectOut.model_validate(proj)
+
+
+@router.put("/projects/{project_id}", response_model=ProjectOut)
+async def admin_update_project(
+    project_id: int,
+    payload: ProjectCreate,
+    request: Request,
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> ProjectOut:
+    proj = await db.get(Project, project_id)
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+    for key, val in payload.model_dump().items():
+        setattr(proj, key, val)
+    await _audit(db, admin["sub"], "update_project", "project", str(project_id), client_ip(request))
+    await db.commit()
+    await db.refresh(proj)
+    return ProjectOut.model_validate(proj)
+
+
+@router.post("/skills", response_model=SkillOut, status_code=status.HTTP_201_CREATED)
+async def admin_create_skill(
+    payload: SkillCreate,
+    request: Request,
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> SkillOut:
+    skill = Skill(**payload.model_dump())
+    db.add(skill)
+    await _audit(db, admin["sub"], "create_skill", "skill", payload.name, client_ip(request))
+    await db.commit()
+    await db.refresh(skill)
+    return SkillOut.model_validate(skill)
+
+
+@router.delete("/skills/{skill_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def admin_delete_skill(
+    skill_id: int,
+    request: Request,
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    skill = await db.get(Skill, skill_id)
+    if not skill:
+        raise HTTPException(status_code=404, detail="Skill not found")
+    await db.delete(skill)
+    await _audit(db, admin["sub"], "delete_skill", "skill", str(skill_id), client_ip(request))
+    await db.commit()
+
+
+@router.post("/experience", response_model=ExperienceOut, status_code=status.HTTP_201_CREATED)
+async def admin_create_experience(
+    payload: ExperienceCreate,
+    request: Request,
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> ExperienceOut:
+    exp = Experience(**payload.model_dump())
+    db.add(exp)
+    await _audit(db, admin["sub"], "create_experience", "experience", payload.role, client_ip(request))
+    await db.commit()
+    await db.refresh(exp)
+    return ExperienceOut.model_validate(exp)
+
+
+@router.post("/blog", response_model=BlogPostOut, status_code=status.HTTP_201_CREATED)
+async def admin_create_blog(
+    payload: BlogPostCreate,
+    request: Request,
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> BlogPostOut:
+    post = BlogPost(**payload.model_dump())
+    db.add(post)
+    await _audit(db, admin["sub"], "publish_blog", "blog", payload.slug, client_ip(request))
+    await db.commit()
+    await db.refresh(post)
+    return BlogPostOut.model_validate(post)
+
+
+@router.post("/resume")
+async def admin_upload_resume(
+    request: Request,
+    file: UploadFile = File(...),
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    allowed_exts = (".txt", ".md")
+    filename = file.filename or "resume.txt"
+    if not filename.lower().endswith(allowed_exts):
+        raise HTTPException(
+            status_code=400,
+            detail="Only .txt and .md resume uploads are accepted for direct indexing.",
+        )
+    raw = await file.read()
+    if len(raw) > 512 * 1024:
+        raise HTTPException(status_code=400, detail="Resume file exceeds 512 KB limit.")
+    content_text = raw.decode("utf-8", errors="replace")
+
+    existing = (await db.execute(select(ResumeDocument))).scalars().all()
+    for doc in existing:
+        doc.is_active = False
+
+    new_doc = ResumeDocument(
+        title="Pranjal Shrivastava — Resume",
+        filename=filename,
+        content_text=content_text,
+        is_active=True,
+    )
+    db.add(new_doc)
+    await _audit(db, admin["sub"], "upload_resume", "resume", filename, client_ip(request))
+    await db.commit()
+    chunks_count = await rebuild_knowledge_index(db)
+    return {"status": "uploaded", "filename": filename, "indexed_chunks": chunks_count}
+
+
+@router.post("/rag/rebuild")
+async def admin_rebuild_rag(
+    request: Request,
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    count = await rebuild_knowledge_index(db)
+    await _audit(db, admin["sub"], "rebuild_embeddings", "rag", str(count), client_ip(request))
+    await db.commit()
+    return {"status": "rebuilt", "chunk_count": count}
+
+
+@router.get("/inquiries", response_model=List[ContactOut])
+async def admin_list_inquiries(
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> List[ContactOut]:
+    rows = (
+        await db.execute(select(ContactInquiry).order_by(ContactInquiry.created_at.desc()))
+    ).scalars().all()
+    return [ContactOut.model_validate(r) for r in rows]
+
+
+@router.get("/analytics")
+async def admin_analytics(
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    total_events = (await db.execute(select(func.count(AnalyticsEvent.id)))).scalar_one()
+    total_inquiries = (await db.execute(select(func.count(ContactInquiry.id)))).scalar_one()
+    ai_calls = (await db.execute(select(func.count(AIUsageLog.id)))).scalar_one()
+    tokens = (
+        await db.execute(
+            select(func.coalesce(func.sum(AIUsageLog.prompt_tokens + AIUsageLog.completion_tokens), 0))
+        )
+    ).scalar_one()
+    cost = (
+        await db.execute(select(func.coalesce(func.sum(AIUsageLog.estimated_cost_usd), 0.0)))
+    ).scalar_one()
+    return {
+        "total_analytics_events": total_events,
+        "total_inquiries": total_inquiries,
+        "ai_requests": ai_calls,
+        "total_ai_tokens": tokens,
+        "estimated_ai_cost_usd": round(float(cost), 6),
+    }
+
+
+@router.get("/audit-logs")
+async def admin_audit_logs(
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> List[Dict[str, Any]]:
+    rows = (
+        await db.execute(select(AuditLog).order_by(AuditLog.created_at.desc()).limit(50))
+    ).scalars().all()
+    return [
+        {
+            "id": r.id,
+            "actor": r.actor,
+            "action": r.action,
+            "resource_type": r.resource_type,
+            "resource_id": r.resource_id,
+            "ip_address": r.ip_address,
+            "created_at": r.created_at,
+        }
+        for r in rows
+    ]
+
+
+@router.patch("/feature-flags/{key}", response_model=FeatureFlagOut)
+async def admin_toggle_flag(
+    key: str,
+    payload: FeatureFlagUpdate,
+    request: Request,
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> FeatureFlagOut:
+    flag = await db.get(FeatureFlag, key)
+    if not flag:
+        raise HTTPException(status_code=404, detail="Feature flag not found")
+    flag.enabled = payload.enabled
+    await _audit(
+        db, admin["sub"], "toggle_flag", "feature_flag", key, client_ip(request), str(payload.enabled)
+    )
+    await db.commit()
+    await db.refresh(flag)
+    return FeatureFlagOut.model_validate(flag)

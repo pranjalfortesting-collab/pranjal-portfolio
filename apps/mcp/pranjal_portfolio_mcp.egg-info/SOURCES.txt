@@ -1,0 +1,6 @@
+pyproject.toml
+pranjal_portfolio_mcp.egg-info/PKG-INFO
+pranjal_portfolio_mcp.egg-info/SOURCES.txt
+pranjal_portfolio_mcp.egg-info/dependency_links.txt
+pranjal_portfolio_mcp.egg-info/requires.txt
+pranjal_portfolio_mcp.egg-info/top_level.txt

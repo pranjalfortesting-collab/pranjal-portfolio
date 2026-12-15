@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --bg: #04060b;
+  --bg-elevated: rgba(13, 19, 32, 0.78);
+  --bg-glass: rgba(8, 12, 21, 0.8);
+  --fg: #eef4ff;
+  --fg-muted: #9fb0cc;
+  --border: rgba(150, 170, 205, 0.16);
+  --accent: #00e5ff;
+  --accent-secondary: #8b5cff;
+  --accent-tertiary: #ff2d95;
+  --accent-fg: #03121a;
+}
+
+[data-theme="light"] {
+  --bg: #eef1f7;
+  --bg-elevated: rgba(255, 255, 255, 0.86);
+  --bg-glass: rgba(255, 255, 255, 0.88);
+  --fg: #080d18;
+  --fg-muted: #41506b;
+  --border: rgba(12, 22, 44, 0.12);
+  --accent: #0086b3;
+  --accent-secondary: #5b3ce0;
+  --accent-tertiary: #d6006e;
+  --accent-fg: #ffffff;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(38% 40% at 18% 12%, rgba(139, 92, 255, 0.16), transparent 65%),
+    radial-gradient(36% 38% at 84% 16%, rgba(0, 229, 255, 0.14), transparent 65%),
+    radial-gradient(38% 42% at 72% 86%, rgba(255, 45, 149, 0.10), transparent 68%);
+  color: var(--fg);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.font-display {
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+.surface-card {
+  position: relative;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  --mx: 50%;
+  --my: 50%;
+}
+
+.surface-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(380px circle at var(--mx) var(--my), rgba(0, 229, 255, 0.11), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.surface-card:hover::before {
+  opacity: 1;
+}
+
+.glass-panel {
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+}
+
+.architectural-grid {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 68px 68px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

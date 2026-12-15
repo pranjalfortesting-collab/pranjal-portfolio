@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: pranjal-portfolio-api
+    runtime: docker
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: ALLOWED_ORIGINS
+        value: https://pranjalshrivastava.in,https://www.pranjalshrivastava.in,https://pranjal-portfolio-web.onrender.com
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@pranjalshrivastava.in
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+
+  - type: web
+    name: pranjal-portfolio-mcp
+    runtime: docker
+    dockerfilePath: ./apps/mcp/Dockerfile
+    dockerContext: ./apps/mcp
+    plan: free
+    envVars:
+      - key: MCP_PORT
+        value: "8001"
+      - key: MCP_API_BASE_URL
+        fromService:
+          type: web
+          name: pranjal-portfolio-api
+          property: hostport
+
+  - type: web
+    name: pranjal-portfolio-web
+    runtime: docker
+    dockerfilePath: ./apps/web/Dockerfile
+    dockerContext: ./apps/web
+    plan: free
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        value: https://pranjal-portfolio-api.onrender.com/api/v1
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://pranjalshrivastava.in
