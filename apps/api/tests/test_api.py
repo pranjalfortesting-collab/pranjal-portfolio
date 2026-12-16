@@ -39,7 +39,12 @@ async def test_skills_no_proficiency_and_projects_filtering(client: AsyncClient)
     items = proj_res.json()["items"]
     slugs = {p["slug"] for p in items}
     assert "government-enterprise-software-development" in slugs
-    assert "stable-video-diffusion-ai-video-generation" in slugs
+    assert "stable-video-diffusion-ai-video-generation" not in slugs
+    assert "hugging-face-spaces-ai-deployment" not in slugs
+    assert "rag-knowledge-systems" in slugs
+    names = {skill["name"] for skill in skills}
+    assert {"AI integrations", "AI chatbots", "RAG Pipelines"} <= names
+    assert not names.intersection({"PyTorch", "Model Inference", "Diffusion Models"})
 
 
 @pytest.mark.asyncio
@@ -117,3 +122,17 @@ async def test_admin_auth_and_audit(client: AsyncClient):
     logs = await client.get("/api/v1/admin/audit-logs", headers=headers)
     assert logs.status_code == 200
     assert len(logs.json()) >= 1
+
+
+@pytest.mark.asyncio
+async def test_oodles_experience_and_resume(client: AsyncClient):
+    jobs = (await client.get("/api/v1/experience")).json()
+    job = next(item for item in jobs if item["organization"] == "Oodles")
+    assert "end-to-end ERP" in job["summary"]
+    assert "medical chatbot" in job["summary"]
+    resume = await client.get("/api/v1/resume/download")
+    assert resume.status_code == 200
+    assert resume.text.count("Oodles") == 1
+    assert "medical chatbot" in resume.text
+    assert "Applied AI & integrations" in resume.text
+    assert "PyTorch" not in resume.text

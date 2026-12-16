@@ -6,7 +6,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
         <div>
           <p className="font-display text-sm font-semibold">
-            Pranjal Shrivastava · Software Engineer | Full-Stack Developer | AI Engineer
+            Pranjal Shrivastava · Software Engineer | Applied AI & Integrations
           </p>
           <p className="mt-1 font-mono text-xs text-[var(--fg-muted)]">
             pranjalshrivastava.in · Built with Next.js, FastAPI, Three.js & MCP

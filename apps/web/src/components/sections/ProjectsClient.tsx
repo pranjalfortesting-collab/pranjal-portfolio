@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { ProjectDisk } from "@/components/three/ProjectDisk";
 import { ArrowUpRight } from "lucide-react";
 import type { Project } from "@/types/portfolio";
 
@@ -56,6 +57,7 @@ export function ProjectsClient({ projects }: { projects: Project[] }) {
             className="surface-card group flex flex-col justify-between rounded-2xl p-6 transition-all hover:border-[var(--accent)]"
           >
             <div>
+              <ProjectDisk number={projects.indexOf(p)+1}/>
               <div className="flex items-center justify-between font-mono text-xs text-[var(--fg-muted)]">
                 <span>{p.domain_label}</span>
                 <ArrowUpRight className="h-4 w-4 text-[var(--accent)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

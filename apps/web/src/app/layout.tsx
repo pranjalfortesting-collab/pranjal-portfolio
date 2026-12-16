@@ -1,39 +1,40 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
+import "./universe.css";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ChatbotWidget } from "@/components/ui/ChatbotWidget";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
-const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-display" });
-const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const inter = localFont({ src: "./fonts/inter.woff2", variable: "--font-sans" });
+const spaceGrotesk = localFont({ src: "./fonts/display.woff2", variable: "--font-display" });
+const jetbrainsMono = localFont({ src: "./fonts/mono.woff2", variable: "--font-mono" });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://pranjalshrivastava.in";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Pranjal Shrivastava — Software Engineer | Full-Stack Developer | AI Engineer",
+    default: "Pranjal Shrivastava — Software Engineer | Applied AI & Integrations",
     template: "%s | Pranjal Shrivastava",
   },
   description:
-    "Portfolio of Pranjal Shrivastava — Software Engineer experienced in full-cycle enterprise software development, Python backend engineering with FastAPI, React, and Generative AI exploration.",
+    "Portfolio of Pranjal Shrivastava — Software Engineer experienced in full-cycle enterprise software development, custom ERP software, FastAPI, React, and applied AI integrations.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: SITE_URL,
     siteName: "Pranjal Shrivastava",
-    title: "Pranjal Shrivastava — Software Engineer | Full-Stack Developer | AI Engineer",
+    title: "Pranjal Shrivastava — Software Engineer | Applied AI & Integrations",
     description:
-      "Building Software. Engineering Solutions. Exploring AI. End-to-end software development, scalable backend systems, and AI experimentation.",
+      "I build custom ERP software and connect AI services to business workflows through APIs, chatbots, and automation.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Pranjal Shrivastava — Software Engineer Portfolio",
-    description: "Software Engineer | Full-Stack Developer | AI Engineer",
+    description: "Software Engineer | Applied AI & Integrations",
   },
 };
 
@@ -53,16 +54,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       "Frappe Framework",
       "MariaDB",
       "SQL",
-      "PyTorch",
-      "Hugging Face Diffusers",
-      "Stable Video Diffusion",
+      "Applied AI",
+      "AI chatbot integration",
+      "RAG",
+      "Workflow automation",
     ],
   };
 
   return (
     <html
       lang="en"
-      data-theme="dark"
+      data-theme="light"
       className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >

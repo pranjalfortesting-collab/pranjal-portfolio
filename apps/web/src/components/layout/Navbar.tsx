@@ -21,7 +21,7 @@ import { useTheme } from "@/components/layout/ThemeProvider";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Overview", icon: Home },
+  { href: "/", label: "Home", icon: Home },
   { href: "/projects", label: "Projects", icon: FolderGit2 },
   { href: "/skills", label: "Skills 3D", icon: Cpu },
   { href: "/ai", label: "Ask AI", icon: Sparkles },
@@ -38,25 +38,21 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--bg-glass)] backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2.5 font-display text-sm font-semibold tracking-tight"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--accent)]/40 bg-[var(--accent)]/15 font-mono text-xs text-[var(--accent)]">
-            PS
-          </span>
-          <span>PRANJAL</span>
-          <span className="hidden font-mono text-xs text-[var(--fg-muted)] xl:inline">/DEV</span>
+          <span className="text-3xl font-bold tracking-[-.09em]">PS<span className="text-[var(--accent)]">.</span></span>
         </Link>
 
         {/* Prominent Desktop Tab Strip */}
         <nav
-          className="hidden items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)]/80 p-1 lg:flex"
+          className="hidden items-center gap-4 xl:gap-7 lg:flex"
           aria-label="Primary Page Navigation"
         >
           {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
+
             const active =
               item.href === "/"
                 ? pathname === "/"
@@ -66,13 +62,13 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                  "inline-flex items-center gap-1.5 rounded-full px-1 py-1.5 text-sm font-medium transition-all",
                   active
-                    ? "bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm font-semibold"
+                    ? "text-[var(--accent)] font-semibold"
                     : "text-[var(--fg)]/80 hover:bg-[var(--bg-elevated)] hover:text-[var(--fg)]"
                 )}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
+                
                 <span>{item.label}</span>
               </Link>
             );
@@ -88,6 +84,7 @@ export function Navbar() {
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
+          <Link href="/#contact" className="rounded-full border border-[var(--border)] px-4 py-2 text-sm hover:text-[var(--accent)]">Let’s talk ↗</Link>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -98,32 +95,6 @@ export function Navbar() {
             <span>Pages</span>
           </button>
         </div>
-      </div>
-
-      {/* Mobile / Tablet Always-Visible Horizontal Page Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto border-t border-[var(--border)] bg-[var(--bg)]/90 px-4 py-2 lg:hidden">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                active
-                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)] font-semibold"
-                  : "border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)]"
-              )}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
       </div>
 
       {open && (

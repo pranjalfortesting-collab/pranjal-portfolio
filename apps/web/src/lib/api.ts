@@ -6,12 +6,12 @@ export const API_BASE =
 export const FALLBACK_PROFILE: Profile = {
   id: 1,
   name: "Pranjal Shrivastava",
-  headline: "Software Engineer | Full-Stack Developer | AI Engineer",
+  headline: "Software Engineer | Applied AI & Integrations",
   tagline:
-    "I'm Pranjal Shrivastava, a Software Engineer focused on building reliable software solutions, developing scalable backend systems, and exploring the possibilities of Artificial Intelligence.",
-  bio: "I am a Software Engineer experienced in end-to-end software development across the complete lifecycle — from understanding client requirements and business problems to architecture, frontend and backend implementation, database-driven operations, testing, deployment, and delivery. With enterprise experience in government-sector software at Netlink alongside Python backend engineering with FastAPI and hands-on experimentation in PyTorch, Diffusers, and Stable Video Diffusion, I focus on solving real-world problems through reliable, scalable systems.",
+    "I build custom ERP software and connect AI services to business workflows through APIs, chatbots, and automation.",
+  bio: "At Netlink, I built software for government teams. At Oodles, I worked with clients to implement ERP systems from start to finish and develop custom ERP software. I then built AI features, including an AI chatbot and a medical chatbot. I also work with Python, FastAPI, and React.",
   location: "India · Remote friendly",
-  availability_status: "Open to Software Engineering & AI Engineering Roles",
+  availability_status: "Open to software engineering and applied AI roles",
   availability_note:
     "I'm always interested in connecting with engineers, teams, and organizations building meaningful technology.",
   years_experience: "Full-Cycle SDLC",
@@ -46,13 +46,12 @@ export const FALLBACK_EXPERIENCE: Experience[] = [
   {
     id: 2,
     role: "Software Engineer",
-    organization: "Oodles · Editable Employment Record",
-    period: "Professional Experience (Details Pending)",
+    organization: "Oodles",
+    period: "Professional Experience",
     location: "India",
-    summary:
-      "Separate employment entry for Oodles. Project details, AI/ML technologies, and specific client responsibilities can be updated directly in the Admin console once verified.",
-    highlights: ["Editable placeholder — awaiting verified Oodles project details and stack"],
-    skills: ["Python", "Software Engineering"],
+    summary: "At Oodles, I worked directly with clients on end-to-end ERP implementations and built custom ERP software. I then developed AI features, including an AI chatbot and a medical chatbot.",
+    highlights: ["Worked with clients from requirements gathering through ERP implementation.", "Developed custom ERP software around client workflows.", "Built AI features, an AI chatbot, and a medical chatbot."],
+    skills: ["ERP implementation", "Custom ERP development", "AI features", "Chatbots"],
     is_verified: true,
     is_published: true,
     sort_order: 2,
@@ -176,64 +175,6 @@ export const FALLBACK_PROJECTS: Project[] = [
     sort_order: 4,
   },
   {
-    id: 5,
-    slug: "stable-video-diffusion-ai-video-generation",
-    title: "Stable Video Diffusion – AI Video Generation",
-    category: "Generative AI / Deep Learning",
-    domain_label: "Hands-on Experimentation · Generative AI",
-    summary:
-      "Exploring image-to-video generation using Stable Video Diffusion, PyTorch, and Hugging Face Diffusers.",
-    problem_statement: "Understanding how pretrained video diffusion pipelines run and manage GPU/CPU precision.",
-    technical_solution:
-      "Hands-on experimentation loading pretrained Stable Video Diffusion models via Hugging Face Diffusers and PyTorch to inspect temporal autoencoder components and generate video frames.",
-    tech_stack: ["Python", "PyTorch", "Hugging Face Diffusers", "Stable Video Diffusion"],
-    architecture_mermaid: "",
-    features: [
-      "Loading pretrained diffusion models",
-      "Video-generation pipelines & model inference",
-      "Temporal autoencoder components & PyTorch precision handling",
-      "AI-generated video frames",
-    ],
-    screenshots: [],
-    challenges: ["Managing PyTorch tensor precision and memory constraints during inference"],
-    outcomes: ["Status: Hands-on Experimentation"],
-    repo_url: null,
-    live_url: null,
-    is_featured: true,
-    is_published: true,
-    is_verified: true,
-    placeholder_note: null,
-    sort_order: 5,
-  },
-  {
-    id: 6,
-    slug: "hugging-face-spaces-ai-deployment",
-    title: "Hugging Face Spaces – AI Deployment",
-    category: "AI Engineering / Deployment",
-    domain_label: "Exploration · AI Deployment",
-    summary:
-      "Exploring AI application deployment through Hugging Face Spaces, including understanding how existing AI applications can be duplicated and run in a personal deployment environment.",
-    problem_statement: "Packaging and running Python AI applications in reproducible hosted Spaces.",
-    technical_solution:
-      "Experimenting with Hugging Face Spaces environments, duplicating existing AI apps, and configuring Python runtime dependencies for inference.",
-    tech_stack: ["Python", "Hugging Face", "Hugging Face Spaces"],
-    architecture_mermaid: "",
-    features: [
-      "Duplicating and configuring AI Spaces in a personal environment",
-      "Inspecting hosted Python inference workflows",
-    ],
-    screenshots: [],
-    challenges: ["Aligning model weights, hardware tiers, and dependency pins"],
-    outcomes: ["Status: Exploration"],
-    repo_url: null,
-    live_url: null,
-    is_featured: true,
-    is_published: true,
-    is_verified: true,
-    placeholder_note: null,
-    sort_order: 6,
-  },
-  {
     id: 7,
     slug: "rag-knowledge-systems",
     title: "RAG Systems & Semantic Retrieval",
@@ -318,8 +259,8 @@ export const FALLBACK_PROJECTS: Project[] = [
       "Building and self-hosting open-source, local-first alternatives to popular paid AI and developer SaaS services with full data privacy and zero subscription lock-in.",
     problem_statement: "Paid SaaS and AI tools create recurring costs, rate limits, and privacy trade-offs.",
     technical_solution:
-      "Combined local model inference, self-hosted automation (n8n), Python/FastAPI backends, and open-source tooling to replicate paid workflows locally.",
-    tech_stack: ["Python", "FastAPI", "n8n", "PyTorch", "Hugging Face", "Self-Hosted"],
+      "Combined local AI services, self-hosted automation (n8n), Python/FastAPI backends, and open-source tooling to replicate paid workflows locally.",
+    tech_stack: ["Python", "FastAPI", "n8n", "Self-Hosted"],
     architecture_mermaid: "",
     features: ["Local-first execution & data ownership", "Zero mandatory paid API keys", "Modular service replacements"],
     screenshots: [],
@@ -386,7 +327,7 @@ export const FALLBACK_PROJECTS: Project[] = [
 ];
 
 export const FALLBACK_SKILLS: Skill[] = [
-  { id: 1, name: "Python", category: "Programming Languages", description: "Hands-on Experience · Core language for enterprise backends, FastAPI services, and AI experimentation.", is_featured: true, is_published: true, related_project_slugs: ["government-enterprise-software-development", "fastapi-backend-development"] },
+  { id: 1, name: "Python", category: "Programming Languages", description: "Hands-on Experience · Core language for enterprise backends, FastAPI services, and AI integrations.", is_featured: true, is_published: true, related_project_slugs: ["government-enterprise-software-development", "fastapi-backend-development"] },
   { id: 2, name: "JavaScript", category: "Programming Languages", description: "Hands-on Experience · Full-stack web development, client logic, and React interfaces.", is_featured: true, is_published: true, related_project_slugs: ["government-enterprise-software-development", "react-web-application"] },
   { id: 3, name: "React.js", category: "Frontend Development", description: "Hands-on Experience · Component-based UI architecture and modern web applications.", is_featured: true, is_published: true, related_project_slugs: ["react-web-application"] },
   { id: 4, name: "React Native", category: "Frontend Development", description: "Hands-on Experience · Cross-platform mobile interface development.", is_featured: false, is_published: true, related_project_slugs: [] },
@@ -401,23 +342,17 @@ export const FALLBACK_SKILLS: Skill[] = [
   { id: 13, name: "SQL", category: "Databases", description: "Hands-on Experience · Complex queries, schema design, and data integrity.", is_featured: true, is_published: true, related_project_slugs: ["government-enterprise-software-development"] },
   { id: 14, name: "Firebase", category: "Databases", description: "Experimentation · Real-time cloud database and application backend services.", is_featured: false, is_published: true, related_project_slugs: [] },
   { id: 15, name: "NoSQL", category: "Databases", description: "Experimentation · Document-oriented data modeling patterns.", is_featured: false, is_published: true, related_project_slugs: [] },
-  { id: 16, name: "PyTorch", category: "Artificial Intelligence & Machine Learning", description: "Experimentation · Tensor computation, model loading, and precision handling.", is_featured: true, is_published: true, related_project_slugs: ["stable-video-diffusion-ai-video-generation"] },
-  { id: 17, name: "Hugging Face", category: "Artificial Intelligence & Machine Learning", description: "Experimentation · Pretrained model ecosystem and inference workflows.", is_featured: true, is_published: true, related_project_slugs: ["hugging-face-spaces-ai-deployment"] },
-  { id: 18, name: "Hugging Face Diffusers", category: "Artificial Intelligence & Machine Learning", description: "Experimentation · Diffusion pipelines and video generation inference.", is_featured: true, is_published: true, related_project_slugs: ["stable-video-diffusion-ai-video-generation"] },
-  { id: 19, name: "Stable Video Diffusion", category: "Artificial Intelligence & Machine Learning", description: "Experimentation · Image-to-video generation and temporal autoencoder exploration.", is_featured: true, is_published: true, related_project_slugs: ["stable-video-diffusion-ai-video-generation"] },
-  { id: 20, name: "Generative AI", category: "Artificial Intelligence & Machine Learning", description: "Experimentation · Exploring generative media and model inference pipelines.", is_featured: false, is_published: true, related_project_slugs: ["stable-video-diffusion-ai-video-generation"] },
-  { id: 21, name: "Diffusion Models", category: "Artificial Intelligence & Machine Learning", description: "Experimentation · Studying denoising pipelines and frame generation.", is_featured: false, is_published: true, related_project_slugs: ["stable-video-diffusion-ai-video-generation"] },
-  { id: 22, name: "Model Inference", category: "Artificial Intelligence & Machine Learning", description: "Experimentation · Running pretrained models and managing runtime precision.", is_featured: false, is_published: true, related_project_slugs: ["stable-video-diffusion-ai-video-generation"] },
-  { id: 23, name: "Hugging Face Spaces", category: "AI Deployment & Infrastructure", description: "Currently Learning · Duplicating and deploying interactive AI applications.", is_featured: true, is_published: true, related_project_slugs: ["hugging-face-spaces-ai-deployment"] },
-  { id: 24, name: "AI Model Deployment", category: "AI Deployment & Infrastructure", description: "Currently Learning · Packaging Python AI workflows for hosted environments.", is_featured: false, is_published: true, related_project_slugs: ["hugging-face-spaces-ai-deployment"] },
-  { id: 25, name: "Python-based AI Applications", category: "AI Deployment & Infrastructure", description: "Experimentation · Building Python services around model inference.", is_featured: false, is_published: true, related_project_slugs: ["stable-video-diffusion-ai-video-generation", "hugging-face-spaces-ai-deployment"] },
-  { id: 26, name: "RAG Pipelines", category: "Artificial Intelligence & Machine Learning", description: "Hands-on Experience · Document chunking, embeddings, vector retrieval, and grounded generation.", is_featured: true, is_published: true, related_project_slugs: ["rag-knowledge-systems"] },
-  { id: 27, name: "n8n Automation", category: "AI Deployment & Infrastructure", description: "Hands-on Experience · Self-hosted workflow orchestration, webhooks, and API automation.", is_featured: true, is_published: true, related_project_slugs: ["n8n-workflow-automation"] },
-  { id: 28, name: "Open-Source & Local AI", category: "AI Deployment & Infrastructure", description: "Hands-on Experience · Building local and open-source alternatives to paid AI/SaaS services.", is_featured: true, is_published: true, related_project_slugs: ["open-source-grok-bot", "open-source-local-alternatives"] },
-  { id: 29, name: "MCP (Model Context Protocol)", category: "AI Deployment & Infrastructure", description: "Hands-on Experience · Building Streamable HTTP MCP servers with typed tools, resources, and prompts.", is_featured: true, is_published: true, related_project_slugs: ["mcp-servers-and-integrations"] },
+  {"id": 16, "name": "AI integrations", "category": "Applied AI & Integrations", "description": "Hands-on Experience · Connect AI services to applications through Python and FastAPI.", "is_featured": true, "is_published": true, "related_project_slugs": ["fastapi-ai-applications", "mcp-servers-and-integrations"]},
+  {"id": 17, "name": "AI chatbots", "category": "Applied AI & Integrations", "description": "Hands-on Experience · Built an AI chatbot and a medical chatbot at Oodles.", "is_featured": true, "is_published": true, "related_project_slugs": ["open-source-grok-bot"]},
+  {"id": 18, "name": "Workflow automation", "category": "Applied AI & Integrations", "description": "Hands-on Experience · Connect webhooks and APIs to automate business tasks.", "is_featured": true, "is_published": true, "related_project_slugs": ["n8n-workflow-automation"]},
+  {"id": 19, "name": "Custom ERP", "category": "Applied AI & Integrations", "description": "Hands-on Experience · Worked with clients on ERP implementation and custom software at Oodles.", "is_featured": true, "is_published": true, "related_project_slugs": []},
+  { id: 26, name: "RAG Pipelines", category: "Applied AI & Integrations", description: "Hands-on Experience · Document chunking, embeddings, vector retrieval, and grounded generation.", is_featured: true, is_published: true, related_project_slugs: ["rag-knowledge-systems"] },
+  { id: 27, name: "n8n Automation", category: "Applied AI & Integrations", description: "Hands-on Experience · Self-hosted workflow orchestration, webhooks, and API automation.", is_featured: true, is_published: true, related_project_slugs: ["n8n-workflow-automation"] },
+  { id: 28, name: "Open-Source & Local AI", category: "Applied AI & Integrations", description: "Hands-on Experience · Building local and open-source alternatives to paid AI/SaaS services.", is_featured: true, is_published: true, related_project_slugs: ["open-source-grok-bot", "open-source-local-alternatives"] },
+  { id: 29, name: "MCP (Model Context Protocol)", category: "Applied AI & Integrations", description: "Hands-on Experience · Building Streamable HTTP MCP servers with typed tools, resources, and prompts.", is_featured: true, is_published: true, related_project_slugs: ["mcp-servers-and-integrations"] },
   { id: 30, name: "Redux", category: "Frontend Development", description: "Technology Exploration · Predictable state management explored alongside React Native.", is_featured: false, is_published: true, related_project_slugs: [] },
-  { id: 31, name: "Prometheus & Grafana", category: "AI Deployment & Infrastructure", description: "Learning / Roadmap · API monitoring metrics and observability dashboards.", is_featured: false, is_published: true, related_project_slugs: ["api-performance-monitoring-visualization"] },
-  { id: 32, name: "Locust & Docker", category: "AI Deployment & Infrastructure", description: "Learning / Roadmap · Concurrent API load testing and containerized test environments.", is_featured: false, is_published: true, related_project_slugs: [] },
+  { id: 31, name: "Prometheus & Grafana", category: "Backend tooling", description: "Learning / Roadmap · API monitoring metrics and observability dashboards.", is_featured: false, is_published: true, related_project_slugs: ["api-performance-monitoring-visualization"] },
+  { id: 32, name: "Locust & Docker", category: "Backend tooling", description: "Learning / Roadmap · Concurrent API load testing and containerized test environments.", is_featured: false, is_published: true, related_project_slugs: [] },
 ];
 
 export const FALLBACK_BLOG: BlogPost[] = [
@@ -457,7 +392,16 @@ export async function getSkills(): Promise<Skill[]> {
 }
 
 export async function getExperience(): Promise<Experience[]> {
-  return fetchJson<Experience[]>("/experience", FALLBACK_EXPERIENCE);
+  const jobs = await fetchJson<Experience[]>("/experience", FALLBACK_EXPERIENCE);
+  // Older API caches may still contain the original seed placeholder.
+  const oodles = FALLBACK_EXPERIENCE.find(job => job.organization === "Oodles");
+  return jobs.map(job =>
+    oodles && job.organization === "Oodles · Editable Employment Record" &&
+    job.summary.startsWith("Separate employment entry for Oodles.")
+      ? { ...job, organization: oodles.organization, period: oodles.period,
+          summary: oodles.summary, skills: oodles.skills, highlights: oodles.highlights }
+      : job
+  );
 }
 
 export async function getProjects(category?: string): Promise<Project[]> {

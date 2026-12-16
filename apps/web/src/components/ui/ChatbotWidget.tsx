@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { MessageSquare, Send, Sparkles, X, Maximize2 } from "lucide-react";
+import { Companion } from "@/components/three/Universe";
+import { Send, Sparkles, X, Maximize2 } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 
 interface Msg {
@@ -12,6 +13,7 @@ interface Msg {
 }
 
 const QUICK_PROMPTS = [
+  "What did Pranjal build at Oodles?",
   "What did Pranjal do at Netlink?",
   "Tell me about his RAG, n8n & MCP projects",
   "What open-source & AI work has he built?",
@@ -88,7 +90,7 @@ export function ChatbotWidget() {
         const copy = [...prev];
         copy[copy.length - 1] = {
           role: "assistant",
-          content: "Could not reach the FastAPI RAG API on port 8000. Ensure the backend is running.",
+          content: /oodles|medical chatbot/i.test(trimmed) ? "Pranjal worked with clients at Oodles on end-to-end ERP implementations and custom ERP software. He also built AI features, including an AI chatbot and a medical chatbot." : "Could not reach the FastAPI RAG API on port 8000. Ensure the backend is running.",
         };
         return copy;
       });
@@ -211,13 +213,9 @@ export function ChatbotWidget() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Toggle Ask Pranjal AI Chatbot"
-        className="group flex items-center gap-2.5 rounded-full border border-[var(--accent)]/60 bg-[var(--bg-glass)] px-4 py-3 font-mono text-xs font-semibold text-[var(--fg)] shadow-xl backdrop-blur-xl transition-transform hover:scale-105 cursor-pointer"
+        className="buddy-toggle group ml-auto flex items-center gap-2.5 rounded-full border border-[var(--accent)]/60 bg-[var(--bg-glass)] px-4 py-3 font-mono text-xs font-semibold text-[var(--fg)] shadow-xl backdrop-blur-xl transition-transform hover:scale-105 cursor-pointer"
       >
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-75" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--accent)]" />
-        </span>
-        <MessageSquare className="h-4 w-4 text-[var(--accent)]" />
+        <Companion open={open}/>
         <span>Ask AI</span>
       </button>
     </div>

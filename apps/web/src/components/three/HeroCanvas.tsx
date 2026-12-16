@@ -1,288 +1,171 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, OrbitControls } from "@react-three/drei";
-import * as THREE from "three";
+import { useEffect, useRef } from "react";
+import { useTheme } from "../layout/ThemeProvider";
 
-const PALETTES = {
-  circuit: { primary: "#00e5ff", secondary: "#8b5cff", tertiary: "#ff2d95" },
-  ember: { primary: "#ffb020", secondary: "#ff2d95", tertiary: "#8b5cff" },
-  acid: { primary: "#b6ff3c", secondary: "#3d7bff", tertiary: "#00e5ff" },
-} as const;
+type Point = [number,number,number];
 
-type PaletteKey = keyof typeof PALETTES;
-
-const VERTEX_SHADER = `
-  varying vec3 vNormal;
-  varying vec3 vWorldPos;
-  uniform float uTime;
-  void main() {
-    vNormal = normalize(normalMatrix * normal);
-    vec3 displaced = position + normal * (sin(position.y * 3.0 + uTime * 1.4) * 0.045);
-    vec4 worldPosition = modelMatrix * vec4(displaced, 1.0);
-    vWorldPos = worldPosition.xyz;
-    gl_Position = projectionMatrix * viewMatrix * worldPosition;
-  }
-`;
-
-const FRAGMENT_SHADER = `
-  varying vec3 vNormal;
-  varying vec3 vWorldPos;
-  uniform float uTime;
-  uniform vec3 uAccent;
-  uniform vec3 uSecondary;
-  void main() {
-    vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    float fresnel = pow(1.0 - max(dot(vNormal, viewDir), 0.0), 2.3);
-    float wave = 0.5 + 0.5 * sin(vWorldPos.y * 4.0 - uTime * 1.8);
-    vec3 base = mix(vec3(0.05, 0.08, 0.14), uSecondary, wave * 0.35);
-    vec3 color = mix(base, uAccent, fresnel * 0.9);
-    gl_FragColor = vec4(color, 0.95);
-  }
-`;
-
-function CoreSculpture({
-  scale,
-  speed,
-  wireframe,
-  rings,
-  palette,
-}: {
-  scale: number;
-  speed: number;
-  wireframe: boolean;
-  rings: boolean;
-  palette: PaletteKey;
-}) {
-  const matRef = useRef<THREE.ShaderMaterial>(null);
-  const ring1Ref = useRef<THREE.Mesh>(null);
-  const ring2Ref = useRef<THREE.Mesh>(null);
-  const pal = PALETTES[palette];
-
-  const uniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uAccent: { value: new THREE.Color(pal.primary) },
-      uSecondary: { value: new THREE.Color(pal.secondary) },
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
-
-  useFrame((state) => {
-    const t = state.clock.getElapsedTime() * speed;
-    if (matRef.current) {
-      matRef.current.uniforms.uTime.value = t;
-      matRef.current.uniforms.uAccent.value.set(pal.primary);
-      matRef.current.uniforms.uSecondary.value.set(pal.secondary);
-    }
-    if (ring1Ref.current) {
-      ring1Ref.current.rotation.z = t * 0.32;
-      ring1Ref.current.rotation.x = Math.PI / 3 + Math.sin(t * 0.4) * 0.12;
-    }
-    if (ring2Ref.current) {
-      ring2Ref.current.rotation.y = -t * 0.24;
-      ring2Ref.current.rotation.z = Math.PI / 4;
-    }
-  });
-
-  return (
-    <Float speed={1.4 * Math.max(0.3, speed)} rotationIntensity={0.35} floatIntensity={0.4}>
-      <group scale={scale}>
-        <mesh>
-          <icosahedronGeometry args={[1.3, 2]} />
-          <shaderMaterial
-            ref={matRef}
-            vertexShader={VERTEX_SHADER}
-            fragmentShader={FRAGMENT_SHADER}
-            uniforms={uniforms}
-            wireframe={wireframe}
-            transparent
-          />
-        </mesh>
-        {rings && (
-          <>
-            <mesh ref={ring1Ref}>
-              <torusGeometry args={[2.05, 0.02, 16, 96]} />
-              <meshStandardMaterial color={pal.primary} emissive={pal.primary} emissiveIntensity={0.5} />
-            </mesh>
-            <mesh ref={ring2Ref}>
-              <torusGeometry args={[2.45, 0.014, 16, 96]} />
-              <meshStandardMaterial color={pal.tertiary} emissive={pal.tertiary} emissiveIntensity={0.4} />
-            </mesh>
-          </>
-        )}
-      </group>
-    </Float>
-  );
-}
-
-function ParticleField({ count, speed, color }: { count: number; speed: number; color: string }) {
-  const pointsRef = useRef<THREE.Points>(null);
-
-  const positions = useMemo(() => {
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const r = 2.8 + ((i * 37) % 100) * 0.025;
-      const theta = (i * 2.39996) % (Math.PI * 2);
-      const phi = Math.acos(1 - (2 * (i + 0.5)) / count);
-      arr[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      arr[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-      arr[i * 3 + 2] = r * Math.cos(phi);
-    }
-    return arr;
-  }, [count]);
-
-  useFrame((state) => {
-    if (!pointsRef.current) return;
-    pointsRef.current.rotation.y = state.clock.getElapsedTime() * 0.06 * speed;
-    pointsRef.current.rotation.x = state.pointer.y * 0.18;
-  });
-
-  return (
-    <points ref={pointsRef}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial size={0.045} color={color} transparent opacity={0.8} sizeAttenuation />
-    </points>
-  );
-}
-
-function MouseResponsiveLight({ color }: { color: string }) {
-  const lightRef = useRef<THREE.PointLight>(null);
-  useFrame((state) => {
-    if (!lightRef.current) return;
-    lightRef.current.position.x = state.pointer.x * 5;
-    lightRef.current.position.y = state.pointer.y * 5;
-  });
-  return <pointLight ref={lightRef} position={[3, 3, 4]} intensity={16} color={color} />;
-}
-
-export default function HeroCanvas() {
-  const [scale, setScale] = useState(1);
-  const [speed, setSpeed] = useState(1);
-  const [wireframe, setWireframe] = useState(false);
-  const [rings, setRings] = useState(true);
-  const [palette, setPalette] = useState<PaletteKey>("circuit");
-
-  const pal = PALETTES[palette];
-
-  const randomize = () => {
-    const keys: PaletteKey[] = ["circuit", "ember", "acid"];
-    setScale(Number((0.75 + Math.random() * 0.45).toFixed(2)));
-    setSpeed(Number((0.5 + Math.random() * 1.5).toFixed(1)));
-    setWireframe(Math.random() > 0.55);
-    setPalette(keys[Math.floor(Math.random() * keys.length)]);
+// Orthographic projection keeps the keys and chassis aligned as the camera turns.
+function render(c:CanvasRenderingContext2D, t:number, progress:number, x:number, y:number, mode:number, cheer:number) {
+  const {sin,cos}=Math;
+  const hop=Math.sin(Math.PI*Math.min(1,cheer*1.7))**2;
+  const yaw=hop*.24+.48+x*.22+progress*.22+sin(t*.8)*.045;
+  const pitch=.31-y*.1+progress*.23;
+  const ink="#232322", shell="#e6dfc9", side="#a59c87", top="#fff9e5";
+  const project=([a,b,d]:Point)=>[320+a*cos(yaw)+d*sin(yaw),330+b*cos(pitch)+(a*sin(yaw)-d*cos(yaw))*sin(pitch)] as const;
+  const scale=.96-progress*.17;
+  const face=(origin:Point,plane:"front"|"right"|"top")=>{
+    const [a,b,d]=origin;
+    const [u,v]=project(origin);
+    const h=plane==="right"?project([a,b,d+1]):project([a+1,b,d]);
+    const w=plane==="top"?project([a,b,d-1]):project([a,b+1,d]);
+    c.setTransform(scale*(h[0]-u),scale*(h[1]-v),scale*(w[0]-u),scale*(w[1]-v),
+      320+scale*(u-320),310+progress*15+scale*(v-320));
   };
-
-  const reset = () => {
-    setScale(1);
-    setSpeed(1);
-    setWireframe(false);
-    setRings(true);
-    setPalette("circuit");
-  };
-
-  return (
-    <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-elevated)]">
-      <div className="relative h-[340px] w-full sm:h-[380px]">
-        <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0, 6.2], fov: 42 }}>
-          <ambientLight intensity={0.45} />
-          <directionalLight position={[4, 5, 4]} intensity={1.2} color={pal.secondary} />
-          <MouseResponsiveLight color={pal.primary} />
-          <CoreSculpture scale={scale} speed={speed} wireframe={wireframe} rings={rings} palette={palette} />
-          <ParticleField count={220} speed={speed} color={pal.primary} />
-          <OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={0.6 * speed} />
-        </Canvas>
-
-        <div className="pointer-events-none absolute inset-x-4 top-4 flex items-center justify-between gap-2">
-          <span className="glass-panel whitespace-nowrap rounded-full px-3 py-1 font-mono text-[11px] text-[var(--fg-muted)]">
-            SYSTEM CORE<span className="hidden sm:inline"> · DRAG TO ORBIT</span>
-          </span>
-          <div className="pointer-events-auto flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={randomize}
-              className="glass-panel rounded-full px-2.5 py-1 font-mono text-[10px] text-[var(--fg)] hover:border-[var(--accent)] cursor-pointer"
-            >
-              RANDOMIZE
-            </button>
-            <button
-              type="button"
-              onClick={reset}
-              className="glass-panel rounded-full px-2.5 py-1 font-mono text-[10px] text-[var(--fg-muted)] hover:text-[var(--fg)] cursor-pointer"
-            >
-              RESET
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Live Sculpture Controls Deck */}
-      <div className="grid grid-cols-2 gap-3 border-t border-[var(--border)] bg-[var(--bg)]/85 p-3.5 font-mono text-[10px] sm:grid-cols-4">
-        <label className="flex flex-col gap-1 text-[var(--fg-muted)]">
-          <span>SCALE ({scale.toFixed(2)})</span>
-          <input
-            type="range"
-            min="0.65"
-            max="1.35"
-            step="0.05"
-            value={scale}
-            onChange={(e) => setScale(parseFloat(e.target.value))}
-            className="accent-[var(--accent)] cursor-pointer"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-[var(--fg-muted)]">
-          <span>SPIN ({speed.toFixed(1)}×)</span>
-          <input
-            type="range"
-            min="0"
-            max="2.5"
-            step="0.1"
-            value={speed}
-            onChange={(e) => setSpeed(parseFloat(e.target.value))}
-            className="accent-[var(--accent)] cursor-pointer"
-          />
-        </label>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setWireframe((w) => !w)}
-            className={`flex-1 rounded-lg border px-2 py-1.5 cursor-pointer ${
-              wireframe ? "border-[var(--accent)] text-[var(--accent)]" : "border-[var(--border)] text-[var(--fg-muted)]"
-            }`}
-          >
-            WIRE
-          </button>
-          <button
-            type="button"
-            onClick={() => setRings((r) => !r)}
-            className={`flex-1 rounded-lg border px-2 py-1.5 cursor-pointer ${
-              rings ? "border-[var(--accent)] text-[var(--accent)]" : "border-[var(--border)] text-[var(--fg-muted)]"
-            }`}
-          >
-            RINGS
-          </button>
-        </div>
-        <div className="flex items-center gap-1.5">
-          {(["circuit", "ember", "acid"] as PaletteKey[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setPalette(key)}
-              aria-label={`Palette ${key}`}
-              className={`h-6 flex-1 rounded-md border cursor-pointer ${
-                palette === key ? "border-white" : "border-[var(--border)] opacity-70"
-              }`}
-              style={{
-                background: `linear-gradient(120deg, ${PALETTES[key].primary}, ${PALETTES[key].secondary})`,
-              }}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+  function rect(a:number,b:number,w:number,h:number,color:string,r=0,line=0){
+    c.beginPath();c.roundRect(a,b,w,h,r);c.fillStyle=color;c.fill();
+    if(line){c.strokeStyle=ink;c.lineWidth=line;c.stroke()}
+  }
+  function label(text:string,a:number,b:number,size=14,color=ink){
+    c.fillStyle=color;c.font="bold "+size+"px monospace";c.fillText(text,a,b);
+  }
+  function box(a:number,b:number,d:number,w:number,h:number,depth:number,front=shell,edge=side,lid=top,line=3){
+    face([a,b,d+depth],"top");rect(0,0,w,depth,lid,2,line);
+    face([a+w,b,d],"right");rect(0,0,depth,h,edge,2,line);
+    face([a,b,d],"front");rect(0,0,w,h,front,2,line);
+  }
+  c.resetTransform();c.clearRect(0,0,640,640);
+  face([-190,178,167],"top");
+  rect(0,0,400,312,"#20190822",48);
+  c.beginPath();c.moveTo(300,75);c.bezierCurveTo(590,-40,485,260,536,307);
+  c.bezierCurveTo(593,456,371,441,356,381);c.strokeStyle=ink;c.lineWidth=8;c.stroke();
+  const gap=progress*84;
+  const lift=progress*sin(t*1.8)*4-1.32*gap-32*hop*(1-progress);
+  box(-139,140+gap*.65,-91,278,32,224,side,"#706958");
+  box(-163,78+gap*.65,-114,326,67,256);
+  rect(20,15,112,37,"#262627",4);
+  label("MariaDB",32,40,21,"#b8ff94");
+  for(let i=0;i<9;i++)rect(166+i*15,16,6,34,ink,2);
+  board(76+gap*.65);
+  box(-163,20-gap*.34,-114,326,57,256,"#d1c9b4");
+  rect(22,12,139,34,ink,4);label("FastAPI",35,36,21,"#ffb15c");
+  rect(202,21,100,10,ink,3);
+  function board(level:number){
+    if(gap<7)return;
+    face([-149,level,126],"top");
+    rect(0,0,298,220,"#256354",4,2);
+    for(let j=0;j<14;j++)rect(10+j*20,4,3,210,"#b9ad63");
+    for(let j=0;j<5;j++)box(-135+j*55,level-7,-94,40,7,65,ink,ink,"#393a3d",1);
+  }
+  board(19-gap*.34);
+  box(-150,-242+lift,-101,300,262,228);
+  face([150,-242+lift,-101],"right");
+  // Spring antenna mounted on the outer edge of the case.
+  const [baseX,baseY]=project([150,-152+lift,85]);
+  c.save();
+  c.setTransform(scale,0,0,scale,320+scale*(baseX-320),310+progress*15+scale*(baseY-320));
+  const sway=sin(t*2)*5+sin(cheer*Math.PI*5)*hop*24;
+  const tip=84+sway;
+  c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(58,18,tip,-79);
+  c.lineWidth=7;c.strokeStyle=ink;c.stroke();
+  c.lineWidth=2;c.strokeStyle=top;c.stroke();
+  rect(-10,-13,27,32,side,6,3);
+  rect(tip-15,-94,30,30,cheer<1?"#ff5282":"#ff7037",15,3);
+  rect(tip-7,-88,8,7,top,4);
+  c.restore();
+  for(let j=0;j<16;j++)rect(49+j*10,24,5,83,"#413d37",2);
+  rect(125,194,78,42,"#d7cfba",1,1);
+  for(let j=0;j<25;j++)rect(130+j*2.7,199,1+j%2,23,ink);
+  label("PS-01",145,233,10);
+  face([-150,-242+lift,-101],"front");
+  rect(10,10,280,211,"#bcb39d",14,2);
+  rect(19,19,262,193,"#544e41",18,2);
+  rect(25,25,250,181,"#121e22",26,3);
+  c.save();c.clip();
+  const glow=c.createRadialGradient(150,110,5,150,110,150);
+  glow.addColorStop(0,"#27534b");glow.addColorStop(1,"#08171a");c.fillStyle=glow;c.fillRect(25,25,250,181);
+  const green="#a4ffab";
+  c.shadowBlur=12;c.shadowColor="#60ff86";
+  function heart(a:number,b:number,size:number){
+    const rows=["0110110","1111111","1111111","0111110","0011100","0001000"];
+    rows.forEach((row,j)=>[...row].forEach((pixel,i)=>{
+      if(pixel==="1")rect(a+i*size,b+j*size,size+.3,size+.3,"#ff7594");
+    }));
+  }
+  if(cheer<1){
+    c.shadowColor="#ff2266";
+    heart(74,74,7);heart(175,74,7);
+    rect(126,141,48,21,green,9);
+  } else if(progress>.48){
+    label("React.js",56,120,39,green);
+    rect(54,144,190*progress,6,green);
+  } else if(mode===0){
+    const blink=t%3.6>3.42;
+    for(const a of [98,181])rect(a+x*25,88+y*18,21,blink?5:37,green,3);
+    for(let j=0;j<9;j++)rect(105+j*10,145+Math.min(j,8-j,2)*8,10,9,green);
+  } else if(mode===1){
+    ["> whoami","  Pranjal","> stack","  React + Python"].forEach((s,i)=>label(s.slice(0,Math.max(0,Math.floor(t*22)-i*11)),44,66+i*33,21,green));
+  } else {
+    for(let j=0;j<24;j++)rect(43+j*9,110,6,Math.sin(t*4+j*.4)*55,green);
+  }
+  c.restore();
+  for(let i=0;i<42;i++)rect(31,34+i*4,238,1,"#0003");
+  rect(22,232,21,15,"#244dfc",2,1);label("PS / 01",51,245,14);
+  rect(240,232,35,15,"#fa672d",3,2);
+  rect(220,236,10,7,"#6bd674",2,1);
+  if(cheer<1){
+    c.resetTransform();
+    for(let j=0;j<5;j++){
+      const phase=Math.max(0,(cheer-j*.07)/(1-j*.07));
+      const size=sin(phase*Math.PI)*5;
+      if(size>.1)heart(240+(j-2)*(52+phase*39),230-phase*195+sin(j*3)*27,size);
+    }
+  }
+  box(-175,146,-317,350,24,147);
+  for(let row=0;row<5;row++){
+    for(let col=0;col<15;col++){
+      if(row===4 && col>3 && col<10)continue;
+      const press=(Math.floor(t*6)%15===col && Math.floor(t*6)%4===row)?5:0;
+      const cap=row===0&&col===0?"#f46b2a":col===14?"#345bf9":row===4?"#c5bda7":top;
+      box(-164+col*22,135+press,-205-row*25,row===4&&col===3?130:20,11-press,22,"#aca38f",side,cap,1.5);
+    }
+  }
+}
+export default function HeroCanvas({mode}:{mode:number}){
+  const greeting=useRef(-3000);
+  const ref=useRef<HTMLCanvasElement>(null);
+  const {reducedMotion}=useTheme();
+  useEffect(()=>{
+    const canvas=ref.current!;
+    const c=canvas.getContext("2d");
+    if(!c)return;
+    const intro=canvas.closest(".intro")!;
+    let frame=0,last=-100,x=0,y=0,tx=0,ty=0;
+    const start=performance.now();
+    function move(e:PointerEvent){
+      tx=e.clientX/innerWidth-.5;ty=e.clientY/innerHeight-.5;
+    }
+    function draw(now:number){
+      if(!reducedMotion)frame=requestAnimationFrame(draw);
+      if(now-last<30||!c)return;
+      last=now;x+=(tx-x)*.12;y+=(ty-y)*.12;
+      const mobile=innerWidth<=850;
+      const offset=mobile?1-canvas.getBoundingClientRect().bottom/innerHeight:-intro.getBoundingClientRect().top/innerHeight;
+      const p=reducedMotion?0:Math.min(1,Math.max(0,mobile?offset*1.75:offset*1.25));
+      render(c,reducedMotion?3:(now-start)/1000,p*p*(3-2*p),x,y,mode,Math.min(1,(now-greeting.current)/1650));
+    }
+    const observer=new IntersectionObserver(([entry])=>{
+      cancelAnimationFrame(frame);
+      if(entry.isIntersecting)draw(performance.now());
+    });
+    observer.observe(canvas);
+    window.addEventListener("pointermove",move);
+    return ()=>{observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener("pointermove",move)};
+  },[mode,reducedMotion]);
+  const screen=<canvas width={640} height={640} ref={ref} role="img" aria-label="Retro computer with a React display, FastAPI middle layer and MariaDB base"/>;
+  if(reducedMotion)return screen;
+  return <button className="greet" aria-label="Say hello to Buddy" onClick={()=>{greeting.current=performance.now()}}>
+    {screen}
+    <span>Tap to say hi!</span>
+  </button>;
 }

@@ -259,8 +259,8 @@ async def match_job_description(
         interview_topics.append("Translating manual operational workflows into auditable backend systems")
 
     summary = (
-        f"{profile.name if profile else 'Pranjal Shrivastava'} has {profile.years_experience if profile else '2.5+'} "
-        f"years of verified experience in Python, Frappe Framework, ERPNext, REST APIs, and workflow automation. "
+        f"{profile.name if profile else 'Pranjal Shrivastava'} works on custom ERP software, "
+        "applied AI, chatbot integrations, REST APIs, and workflow automation. "
         f"Against this job description, {len(matched_skills)} verified skills and {len(relevant_projects)} "
         f"published case studies align directly."
     )

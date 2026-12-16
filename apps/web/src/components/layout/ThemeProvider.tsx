@@ -22,12 +22,12 @@ export function useTheme() {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
     const saved = window.localStorage.getItem("pranjal-theme") as Theme | null;
-    const initial = saved === "light" || saved === "dark" ? saved : "dark";
+    const initial = saved === "light" || saved === "dark" ? saved : "light";
     setTheme(initial);
     document.documentElement.setAttribute("data-theme", initial);
 

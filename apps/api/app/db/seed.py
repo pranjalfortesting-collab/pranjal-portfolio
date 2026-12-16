@@ -13,6 +13,26 @@ from app.models.portfolio import (
 )
 
 
+HEADLINE = "Software Engineer | Applied AI & Integrations"
+TAGLINE = "I build custom ERP software and connect AI services to business workflows through APIs, chatbots, and automation."
+AVAILABILITY = "Open to software engineering and applied AI roles"
+AI_RESUME_LINE = "- Applied AI & integrations: AI chatbots, RAG, REST APIs, n8n workflows, MCP"
+APPLIED_SKILLS = [('AI integrations', 'Connect AI services to applications through Python and FastAPI.', ['fastapi-ai-applications', 'mcp-servers-and-integrations']), ('AI chatbots', 'Built an AI chatbot and a medical chatbot at Oodles.', ['open-source-grok-bot']), ('Workflow automation', 'Connect webhooks and APIs to automate business tasks.', ['n8n-workflow-automation']), ('Custom ERP', 'Worked with clients on ERP implementation and custom software at Oodles.', [])]
+PROFILE_BIO = "At Netlink, I built software for government teams. At Oodles, I worked with clients to implement ERP systems from start to finish and develop custom ERP software. I then built AI features, including an AI chatbot and a medical chatbot. I also work with Python, FastAPI, and React."
+OODLES = dict(
+    organization="Oodles",
+    period="Professional Experience",
+    summary="At Oodles, I worked directly with clients on end-to-end ERP implementations and built custom ERP software. I then developed AI features, including an AI chatbot and a medical chatbot.",
+    highlights=["Worked with clients from requirements gathering through ERP implementation.", "Developed custom ERP software around client workflows.", "Built AI features, an AI chatbot, and a medical chatbot."],
+    skills=["ERP implementation", "Custom ERP development", "AI features", "Chatbots"],
+)
+RESUME_OODLES = (
+    "- Software Engineer — Oodles: Implemented ERP systems end to end with clients, "
+    "developed custom ERP software, and built AI features including an AI chatbot "
+    "and a medical chatbot.\n\n"
+)
+
+
 async def seed_initial_data(db: AsyncSession) -> None:
     settings = get_settings()
 
@@ -22,23 +42,11 @@ async def seed_initial_data(db: AsyncSession) -> None:
             Profile(
                 id=1,
                 name="Pranjal Shrivastava",
-                headline="Software Engineer | Full-Stack Developer | AI Engineer",
-                tagline=(
-                    "I'm Pranjal Shrivastava, a Software Engineer focused on building reliable "
-                    "software solutions, developing scalable backend systems, and exploring the "
-                    "possibilities of Artificial Intelligence."
-                ),
-                bio=(
-                    "I am a Software Engineer experienced in end-to-end software development across "
-                    "the complete lifecycle — from understanding client requirements and business "
-                    "problems to architecture, frontend and backend implementation, database-driven "
-                    "operations, testing, deployment, and delivery. With enterprise experience in "
-                    "government-sector software at Netlink alongside Python backend engineering with "
-                    "FastAPI and hands-on experimentation in PyTorch, Diffusers, and Stable Video "
-                    "Diffusion, I focus on solving real-world problems through reliable, scalable systems."
-                ),
+                headline=HEADLINE,
+                tagline=TAGLINE,
+                bio=PROFILE_BIO,
                 location="India · Remote friendly",
-                availability_status="Open to Software Engineering & AI Engineering Roles",
+                availability_status=AVAILABILITY,
                 availability_note=(
                     "I'm always interested in connecting with engineers, teams, and organizations "
                     "building meaningful technology."
@@ -53,11 +61,18 @@ async def seed_initial_data(db: AsyncSession) -> None:
             )
         )
 
+    elif existing_profile.headline == "Software Engineer | Full-Stack Developer | AI Engineer":
+        existing_profile.headline = HEADLINE
+        if existing_profile.tagline.startswith("I'm Pranjal Shrivastava, a Software Engineer focused"):
+            existing_profile.tagline = TAGLINE
+        if existing_profile.availability_status == "Open to Software Engineering & AI Engineering Roles":
+            existing_profile.availability_status = AVAILABILITY
+
     existing_skills = (await db.execute(select(Skill.id).limit(1))).first()
     if existing_skills is None:
         skills_data = [
             # Programming Languages
-            ("Python", "Programming Languages", "Hands-on Experience · Core language for enterprise backends, FastAPI services, and AI experimentation.", True, ["government-enterprise-software-development", "fastapi-backend-development", "stable-video-diffusion-ai-video-generation"]),
+            ("Python", "Programming Languages", "Hands-on Experience · Core language for enterprise backends, FastAPI services, and AI integrations.", True, ["government-enterprise-software-development", "fastapi-backend-development"]),
             ("JavaScript", "Programming Languages", "Hands-on Experience · Full-stack web development, client logic, and React interfaces.", True, ["government-enterprise-software-development", "react-web-application"]),
             # Frontend Development
             ("React.js", "Frontend Development", "Hands-on Experience · Component-based UI architecture and modern web applications.", True, ["react-web-application"]),
@@ -76,25 +91,13 @@ async def seed_initial_data(db: AsyncSession) -> None:
             ("SQL", "Databases", "Hands-on Experience · Complex queries, schema design, and data integrity.", True, ["government-enterprise-software-development"]),
             ("Firebase", "Databases", "Experimentation · Real-time cloud database and application backend services.", False, []),
             ("NoSQL", "Databases", "Experimentation · Document-oriented data modeling patterns.", False, []),
-            # Artificial Intelligence & Machine Learning
-            ("PyTorch", "Artificial Intelligence & Machine Learning", "Experimentation · Tensor computation, model loading, and precision handling.", True, ["stable-video-diffusion-ai-video-generation"]),
-            ("Hugging Face", "Artificial Intelligence & Machine Learning", "Experimentation · Pretrained model ecosystem and inference workflows.", True, ["hugging-face-spaces-ai-deployment"]),
-            ("Hugging Face Diffusers", "Artificial Intelligence & Machine Learning", "Experimentation · Diffusion pipelines and video generation inference.", True, ["stable-video-diffusion-ai-video-generation"]),
-            ("Stable Video Diffusion", "Artificial Intelligence & Machine Learning", "Experimentation · Image-to-video generation and temporal autoencoder exploration.", True, ["stable-video-diffusion-ai-video-generation"]),
-            ("Generative AI", "Artificial Intelligence & Machine Learning", "Experimentation · Exploring generative media and model inference pipelines.", False, ["stable-video-diffusion-ai-video-generation"]),
-            ("Diffusion Models", "Artificial Intelligence & Machine Learning", "Experimentation · Studying denoising pipelines and frame generation.", False, ["stable-video-diffusion-ai-video-generation"]),
-            ("Model Inference", "Artificial Intelligence & Machine Learning", "Experimentation · Running pretrained models and managing runtime precision.", False, ["stable-video-diffusion-ai-video-generation"]),
-            # AI Deployment & Infrastructure
-            ("Hugging Face Spaces", "AI Deployment & Infrastructure", "Currently Learning · Duplicating and deploying interactive AI applications.", True, ["hugging-face-spaces-ai-deployment"]),
-            ("AI Model Deployment", "AI Deployment & Infrastructure", "Currently Learning · Packaging Python AI workflows for hosted environments.", False, ["hugging-face-spaces-ai-deployment"]),
-            ("Python-based AI Applications", "AI Deployment & Infrastructure", "Experimentation · Building Python services around model inference.", False, ["stable-video-diffusion-ai-video-generation", "hugging-face-spaces-ai-deployment"]),
-            ("RAG Pipelines", "Artificial Intelligence & Machine Learning", "Hands-on Experience · Document chunking, embeddings, vector retrieval, and grounded generation.", True, ["rag-knowledge-systems", "fastapi-ai-applications"]),
-            ("n8n Automation", "AI Deployment & Infrastructure", "Hands-on Experience · Self-hosted workflow orchestration, webhooks, and API automation.", True, ["n8n-workflow-automation"]),
-            ("Open-Source & Local AI", "AI Deployment & Infrastructure", "Hands-on Experience · Building local and open-source alternatives to paid AI/SaaS services.", True, ["open-source-grok-bot", "open-source-local-alternatives"]),
-            ("MCP (Model Context Protocol)", "AI Deployment & Infrastructure", "Hands-on Experience · Building Streamable HTTP MCP servers with typed tools, resources, and prompts.", True, ["mcp-servers-and-integrations"]),
-            ("Prometheus & Grafana", "AI Deployment & Infrastructure", "Learning / Roadmap · API monitoring metrics and observability dashboards.", False, ["api-performance-monitoring-visualization"]),
-            ("Locust", "AI Deployment & Infrastructure", "Learning / Roadmap · Concurrent API load testing and throughput analysis.", False, ["api-load-testing-performance-analysis"]),
-            ("Docker", "AI Deployment & Infrastructure", "Learning / Roadmap · Containerized backend and load-testing environments.", False, ["api-load-testing-performance-analysis"]),
+            ("RAG Pipelines", "Applied AI & Integrations", "Hands-on Experience · Document chunking, embeddings, vector retrieval, and grounded generation.", True, ["rag-knowledge-systems", "fastapi-ai-applications"]),
+            ("n8n Automation", "Applied AI & Integrations", "Hands-on Experience · Self-hosted workflow orchestration, webhooks, and API automation.", True, ["n8n-workflow-automation"]),
+            ("Open-Source & Local AI", "Applied AI & Integrations", "Hands-on Experience · Building local and open-source alternatives to paid AI/SaaS services.", True, ["open-source-grok-bot", "open-source-local-alternatives"]),
+            ("MCP (Model Context Protocol)", "Applied AI & Integrations", "Hands-on Experience · Building Streamable HTTP MCP servers with typed tools, resources, and prompts.", True, ["mcp-servers-and-integrations"]),
+            ("Prometheus & Grafana", "Backend tooling", "Learning / Roadmap · API monitoring metrics and observability dashboards.", False, ["api-performance-monitoring-visualization"]),
+            ("Locust", "Backend tooling", "Learning / Roadmap · Concurrent API load testing and throughput analysis.", False, ["api-load-testing-performance-analysis"]),
+            ("Docker", "Backend tooling", "Learning / Roadmap · Containerized backend and load-testing environments.", False, ["api-load-testing-performance-analysis"]),
         ]
         for name, category, desc, featured, slugs in skills_data:
             db.add(
@@ -107,6 +110,51 @@ async def seed_initial_data(db: AsyncSession) -> None:
                     related_project_slugs=slugs,
                 )
             )
+
+    # Retire model-focused seed content without deleting the underlying records.
+    archived_projects = {"stable-video-diffusion-ai-video-generation", "hugging-face-spaces-ai-deployment"}
+    archived_skills = {
+        "PyTorch", "Hugging Face", "Hugging Face Diffusers", "Stable Video Diffusion",
+        "Generative AI", "Diffusion Models", "Model Inference", "Hugging Face Spaces",
+        "AI Model Deployment", "Python-based AI Applications",
+    }
+    skill_names = set()
+    for skill in await db.scalars(select(Skill)):
+        skill_names.add(skill.name)
+        if skill.name in archived_skills:
+            skill.is_published = False
+            continue
+        if skill.category in {"Artificial Intelligence & Machine Learning", "AI Deployment & Infrastructure"}:
+            skill.category = (
+                "Backend tooling" if skill.name in {"Prometheus & Grafana", "Locust", "Docker"}
+                else "Applied AI & Integrations"
+            )
+        if skill.name == "Python":
+            skill.description = skill.description.replace("AI experimentation", "AI integrations")
+            skill.related_project_slugs = [
+                slug for slug in skill.related_project_slugs if slug not in archived_projects
+            ]
+    for name, description, links in APPLIED_SKILLS:
+        if name not in skill_names:
+            db.add(Skill(
+                name=name, category="Applied AI & Integrations",
+                description=f"Hands-on Experience · {description}",
+                is_featured=True, is_published=True, related_project_slugs=links,
+            ))
+    for project in await db.scalars(select(Project).where(
+        Project.slug.in_(archived_projects | {"open-source-local-alternatives"})
+    )):
+        if project.slug in archived_projects:
+            project.is_published = False
+        else:
+            project.tech_stack = [tech for tech in project.tech_stack if tech not in archived_skills]
+            project.technical_solution = project.technical_solution.replace(
+                "Combined local model inference", "Combined local AI services"
+            )
+    for post in await db.scalars(select(BlogPost).where(
+        BlogPost.slug == "exploring-stable-video-diffusion-with-pytorch"
+    )):
+        post.is_published = False
 
     existing_exp = (await db.execute(select(Experience.id).limit(1))).first()
     if existing_exp is None:
@@ -134,23 +182,26 @@ async def seed_initial_data(db: AsyncSession) -> None:
             ),
             Experience(
                 role="Software Engineer",
-                organization="Oodles · Editable Employment Record",
-                period="Professional Experience (Details Pending)",
                 location="India",
-                summary=(
-                    "Separate employment entry for Oodles. Project details, AI/ML technologies, "
-                    "and specific client responsibilities can be updated directly in the Admin "
-                    "console once verified."
-                ),
-                highlights=[
-                    "Editable placeholder — awaiting verified Oodles project details and stack",
-                ],
-                skills=["Python", "Software Engineering"],
+                **OODLES,
                 is_verified=True,
                 is_published=True,
                 sort_order=2,
             ),
         ])
+
+    else:
+        # Upgrade only the original seed placeholder, preserving edited roles.
+        placeholders = await db.scalars(select(Experience).where(
+            Experience.organization == "Oodles · Editable Employment Record",
+            Experience.summary.startswith("Separate employment entry for Oodles."),
+        ))
+        for role in placeholders:
+            for key, value in OODLES.items():
+                setattr(role, key, value)
+
+    if existing_profile and existing_profile.bio == "I am a Software Engineer experienced in end-to-end software development across the complete lifecycle — from understanding client requirements and business problems to architecture, frontend and backend implementation, database-driven operations, testing, deployment, and delivery. With enterprise experience in government-sector software at Netlink alongside Python backend engineering with FastAPI and hands-on experimentation in PyTorch, Diffusers, and Stable Video Diffusion, I focus on solving real-world problems through reliable, scalable systems.":
+        existing_profile.bio = PROFILE_BIO
 
     existing_proj = (await db.execute(select(Project.id).limit(1))).first()
     if existing_proj is None:
@@ -281,64 +332,6 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 sort_order=4,
             ),
             Project(
-                slug="stable-video-diffusion-ai-video-generation",
-                title="Stable Video Diffusion – AI Video Generation",
-                category="Generative AI / Deep Learning",
-                domain_label="Hands-on Experimentation · Generative AI",
-                summary=(
-                    "Exploring image-to-video generation using Stable Video Diffusion, PyTorch, "
-                    "and Hugging Face Diffusers."
-                ),
-                problem_statement="Understanding how pretrained video diffusion pipelines run and manage GPU/CPU precision.",
-                technical_solution=(
-                    "Hands-on experimentation loading pretrained Stable Video Diffusion models via "
-                    "Hugging Face Diffusers and PyTorch to inspect temporal autoencoder components "
-                    "and generate video frames."
-                ),
-                tech_stack=["Python", "PyTorch", "Hugging Face Diffusers", "Stable Video Diffusion"],
-                features=[
-                    "Loading pretrained diffusion models",
-                    "Understanding video-generation pipelines and model inference",
-                    "Temporal autoencoder components and PyTorch precision handling",
-                    "Generating AI video frames from conditioning images",
-                ],
-                screenshots=[],
-                challenges=["Managing PyTorch tensor precision and memory constraints during inference"],
-                outcomes=["Status: Hands-on Experimentation"],
-                is_featured=True,
-                is_published=True,
-                is_verified=True,
-                sort_order=5,
-            ),
-            Project(
-                slug="hugging-face-spaces-ai-deployment",
-                title="Hugging Face Spaces – AI Deployment",
-                category="AI Engineering / Deployment",
-                domain_label="Exploration · AI Deployment",
-                summary=(
-                    "Exploring AI application deployment through Hugging Face Spaces, including "
-                    "understanding how existing AI applications can be duplicated and run in a "
-                    "personal deployment environment."
-                ),
-                problem_statement="Packaging and running Python AI applications in reproducible hosted Spaces.",
-                technical_solution=(
-                    "Experimenting with Hugging Face Spaces environments, duplicating existing AI "
-                    "apps, and configuring Python runtime dependencies for inference."
-                ),
-                tech_stack=["Python", "Hugging Face", "Hugging Face Spaces"],
-                features=[
-                    "Duplicating and configuring AI Spaces in a personal environment",
-                    "Inspecting hosted Python inference workflows",
-                ],
-                screenshots=[],
-                challenges=["Aligning model weights, hardware tiers, and dependency pins"],
-                outcomes=["Status: Exploration"],
-                is_featured=True,
-                is_published=True,
-                is_verified=True,
-                sort_order=6,
-            ),
-            Project(
                 slug="rag-knowledge-systems",
                 title="RAG Systems & Semantic Retrieval",
                 category="AI Engineering / RAG",
@@ -433,10 +426,10 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 ),
                 problem_statement="Paid SaaS and AI tools create recurring costs, rate limits, and privacy trade-offs.",
                 technical_solution=(
-                    "Combined local model inference, self-hosted automation (n8n), Python/FastAPI "
+                    "Combined local AI services, self-hosted automation (n8n), Python/FastAPI "
                     "backends, and open-source tooling to replicate paid workflows locally."
                 ),
-                tech_stack=["Python", "FastAPI", "n8n", "PyTorch", "Hugging Face", "Self-Hosted"],
+                tech_stack=["Python", "FastAPI", "n8n", "Self-Hosted"],
                 features=[
                     "Local-first execution with full data ownership",
                     "Zero mandatory paid API dependencies",
@@ -546,11 +539,11 @@ async def seed_initial_data(db: AsyncSession) -> None:
             ResumeDocument(
                 title="Pranjal Shrivastava — Software Engineer Resume",
                 filename="pranjal_shrivastava_resume.txt",
-                version="2026.2",
+                version="2026.4",
                 is_active=True,
                 content_text=(
                     "PRANJAL SHRIVASTAVA\n"
-                    "Software Engineer | Full-Stack Developer | AI Engineer\n"
+                    f"{HEADLINE}\n"
                     f"Contact: {settings.CONTACT_EMAIL}\n\n"
                     "SUMMARY\n"
                     "Software Engineer experienced in end-to-end software development across the "
@@ -559,15 +552,33 @@ async def seed_initial_data(db: AsyncSession) -> None:
                     "EXPERIENCE\n"
                     "- Software Engineer — Netlink (Enterprise Software Development | Government Projects): "
                     "Full-cycle SDLC using Python, JavaScript, Frappe Framework, MariaDB, and SQL.\n\n"
-                    "TECHNICAL SKILLS\n"
+                    f"{RESUME_OODLES}TECHNICAL SKILLS\n"
                     "- Programming: Python, JavaScript\n"
                     "- Frontend: React.js, React Native, HTML, CSS\n"
                     "- Backend: FastAPI, Frappe Framework, REST APIs, JWT Authentication, Async Programming\n"
                     "- Databases: MariaDB, SQL, Firebase, NoSQL\n"
-                    "- AI & ML (Experimentation): PyTorch, Hugging Face, Diffusers, Stable Video Diffusion\n"
+                    f"{AI_RESUME_LINE}\n"
                 ),
             )
         )
+
+    else:
+        resumes = await db.scalars(select(ResumeDocument).where(
+            ResumeDocument.filename == "pranjal_shrivastava_resume.txt",
+            ResumeDocument.version.in_(["2026.2", "2026.3"]),
+        ))
+        for resume in resumes:
+            if "Oodles" not in resume.content_text and "TECHNICAL SKILLS" in resume.content_text:
+                resume.content_text = resume.content_text.replace(
+                    "TECHNICAL SKILLS", RESUME_OODLES + "TECHNICAL SKILLS", 1
+                )
+            resume.content_text = resume.content_text.replace(
+                "Software Engineer | Full-Stack Developer | AI Engineer", HEADLINE
+            ).replace(
+                "- AI & ML (Experimentation): PyTorch, Hugging Face, Diffusers, Stable Video Diffusion",
+                AI_RESUME_LINE,
+            )
+            resume.version = "2026.4"
 
     existing_blog = (await db.execute(select(BlogPost.id).limit(1))).first()
     if existing_blog is None:
@@ -589,24 +600,6 @@ async def seed_initial_data(db: AsyncSession) -> None:
                     "Discovery -> Analysis -> Architecture -> Development -> Testing -> "
                     "Implementation -> Deployment -> Maintenance keeps every feature traceable "
                     "to a real operational requirement."
-                ),
-            ),
-            BlogPost(
-                slug="exploring-stable-video-diffusion-with-pytorch",
-                title="Notes on Exploring Stable Video Diffusion With PyTorch & Diffusers",
-                excerpt="Hands-on notes on loading pretrained diffusion models, precision handling, and temporal autoencoders.",
-                category="AI engineering",
-                tags=["PyTorch", "Hugging Face", "Diffusers", "Generative AI"],
-                reading_time_min=5,
-                is_published=True,
-                content_md=(
-                    "## Model Loading & Precision\n\n"
-                    "When running image-to-video pipelines with Hugging Face Diffusers, managing "
-                    "PyTorch tensor precision (`float16` vs `float32`) is critical for memory "
-                    "footprints and inference stability.\n\n"
-                    "## Temporal Autoencoders\n\n"
-                    "Unlike single-frame image diffusion, video generation introduces temporal "
-                    "consistency layers to decode coherent frame sequences."
                 ),
             ),
         ]

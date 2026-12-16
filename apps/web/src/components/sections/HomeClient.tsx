@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { motion } from "motion/react";
+
 import {
   ArrowRight,
   BookOpen,
@@ -12,34 +12,27 @@ import {
   CheckCircle2,
   Cpu,
   Download,
-  ExternalLink,
+
   FlaskConical,
   FolderGit2,
-  GitBranch,
+
   Layers,
   Mail,
   Sparkles,
   Terminal as TerminalIcon,
-  User,
+  ArrowDown, ArrowUpRight, Monitor, Database, Bot, PanelsTopLeft, Server, Network,
 } from "lucide-react";
 import { useTheme } from "@/components/layout/ThemeProvider";
+import { Workspace, Arcade, Lab } from "@/components/three/Universe";
+import { WorkflowDeck } from "@/components/three/WorkflowDeck";
+import { SkillKeyboard } from "@/components/three/SkillKeyboard";
+import { ProjectDisk } from "@/components/three/ProjectDisk";
 import { HeroSceneWrapper } from "@/components/three/HeroSceneWrapper";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { API_BASE } from "@/lib/api";
 import type { Experience, Profile, Project, Skill } from "@/types/portfolio";
 
 gsap.registerPlugin(ScrollTrigger);
-
-const SDLC_STEPS = [
-  { code: "01", title: "Discovery", desc: "Understanding client requirements, business problems, and objectives." },
-  { code: "02", title: "Analysis", desc: "Analyzing requirements and defining technical solutions." },
-  { code: "03", title: "Architecture", desc: "Planning application structure, database models, and technical components." },
-  { code: "04", title: "Development", desc: "Building frontend interfaces, backend functionality, APIs, and database operations." },
-  { code: "05", title: "Testing", desc: "Debugging, validating features, and improving application reliability." },
-  { code: "06", title: "Implementation", desc: "Preparing the application for real-world usage." },
-  { code: "07", title: "Deployment", desc: "Deploying and delivering software solutions." },
-  { code: "08", title: "Maintenance", desc: "Handling feedback, improvements, and ongoing technical support." },
-];
 
 const NETLINK_RESPONSIBILITIES = [
   "Client requirement gathering and communication",
@@ -57,18 +50,19 @@ const NETLINK_RESPONSIBILITIES = [
   "Contributing across the complete software development lifecycle",
 ];
 
+const CAREER_ICONS = [Database, Bot, PanelsTopLeft, Server, Network];
 const CAREER_TIMELINE = [
   {
     stage: "Enterprise Software Engineering · Netlink",
-    tag: "Professional Experience",
+    tag: "01 / First company",
     detail:
       "Software Engineer contributing to government-sector enterprise software solutions across requirement analysis, backend/frontend development, MariaDB/SQL operations, testing, and deployment.",
   },
   {
     stage: "Software Engineer · Oodles",
-    tag: "Separate Employment Entry · Editable",
+    tag: "02 / Second company",
     detail:
-      "Included as a distinct career milestone following Netlink. Specific Oodles project details, client work, and AI/ML technologies are kept editable until verified.",
+      "I worked directly with clients to implement ERP systems and build custom ERP software. I then developed AI features, including an AI chatbot and a medical chatbot.",
   },
   {
     stage: "Full-Stack Engineering · React & Mobile Exploration",
@@ -83,22 +77,12 @@ const CAREER_TIMELINE = [
       "Developing RESTful APIs with FastAPI, Pydantic validation, JWT authentication, async endpoints, and exploring monitoring & load testing (Prometheus, Grafana, Locust, Docker).",
   },
   {
-    stage: "AI / ML, RAG, n8n & MCP Systems",
-    tag: "Hands-on Projects & Experimentation",
+    stage: "Applied AI & integrations",
+    tag: "Chatbots & automation",
     detail:
-      "Building RAG knowledge pipelines, n8n workflow automations, Streamable HTTP MCP servers, an open-source Grok bot, local alternatives to paid tools, and experimenting with PyTorch, Diffusers, Stable Video Diffusion, and Hugging Face Spaces.",
+      "I connect AI services to applications with FastAPI, build chatbots that retrieve answers from documents, and automate workflows with n8n and MCP.",
   },
 ];
-
-function getSkillLevelBadge(description: string) {
-  if (description.startsWith("Hands-on Experience")) {
-    return { label: "Experience", cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" };
-  }
-  if (description.startsWith("Experimentation")) {
-    return { label: "Experimentation", cls: "border-sky-500/30 bg-sky-500/10 text-sky-400" };
-  }
-  return { label: "Learning", cls: "border-amber-500/30 bg-amber-500/10 text-amber-400" };
-}
 
 export function HomeClient({
   profile,
@@ -115,9 +99,8 @@ export function HomeClient({
   const rootRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const timelineFillRef = useRef<HTMLDivElement>(null);
-  const [activeStep, setActiveStep] = useState(0);
-  const [autoRunning, setAutoRunning] = useState(false);
-
+  const oodles = experience.find(job => job.organization.startsWith("Oodles"));
+  const netlink = experience.find(job => job.organization.startsWith("Netlink"));
   const [contactForm, setContactForm] = useState({
     name: "",
     email: "",
@@ -128,7 +111,7 @@ export function HomeClient({
   const [contactStatus, setContactStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
   useEffect(() => {
-    const cards = document.querySelectorAll<HTMLElement>(".surface-card");
+
     const onMove = (e: PointerEvent) => {
       const target = (e.target as HTMLElement)?.closest(".surface-card") as HTMLElement | null;
       if (!target) return;
@@ -139,7 +122,7 @@ export function HomeClient({
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => {
       window.removeEventListener("pointermove", onMove);
-      void cards;
+
     };
   }, []);
 
@@ -147,7 +130,7 @@ export function HomeClient({
     if (reducedMotion || !rootRef.current) return;
     const ctx = gsap.context(() => {
       if (progressRef.current) {
-        gsap.to(progressRef.current, {
+        gsap.fromTo(progressRef.current, {scaleX:0}, {
           scaleX: 1,
           ease: "none",
           scrollTrigger: {
@@ -174,6 +157,51 @@ export function HomeClient({
           }
         );
       }
+      gsap.from(".server-unit", {
+        y: -45, rotationY: -36, rotationX: 12, stagger: -.18,
+        scrollTrigger: {trigger: ".rack", start: "top 95%", end: "center 60%", scrub: .25},
+      });
+      gsap.fromTo(".desk-camera", {scale: .76, y: 68, rotationX: 14}, {
+        scale: 1, y: 0, rotationX: 0, ease: "none",
+        scrollTrigger: {trigger: "#desk", start: "top bottom", end: "center center", scrub: .3}
+      });
+      const shots = gsap.utils.toArray<HTMLElement>(".career-shot");
+      const reel = gsap.timeline({
+        scrollTrigger: {
+          trigger: shots[0], endTrigger: shots[shots.length-1],
+          start:"center center", end:"center center", scrub:.3,
+        }
+      });
+      shots.slice(1).forEach((_, index) => {
+        reel.to(".milestone-reel", {rotationX: -(index+1)*360/shots.length, ease:"power2.inOut"});
+      });
+      shots.forEach((shot) => {
+        gsap.fromTo(shot, {rotationY: -18, z: -180, xPercent: 6}, {
+          rotationY: 0, z: 0, xPercent: 0, ease:"power2.out",
+          scrollTrigger: {trigger:shot, start:"top bottom", end:"center 52%", scrub:.25}
+        });
+      });
+      gsap.from(".tape-shell", {
+        rotationX: 24, rotationZ: -7, y: -45, transformPerspective: 900,
+        scrollTrigger: {trigger: ".tape-slot", start: "top 95%", end: "center 68%", scrub: .25},
+      });
+      const board = rootRef.current?.querySelector(".key-board");
+      if (board) {
+        gsap.from(board.querySelectorAll("button span"), {
+          y: -36, rotationX: 55, stagger: .035, ease: "power2.out",
+          scrollTrigger: {trigger: board, start: "top 95%", end: "center 65%", scrub: .25},
+        });
+      }
+      gsap.from(".arcade-bezel", {
+        rotationY:-22, rotationZ:4, y:40, ease:"power2.out",
+        scrollTrigger: {trigger: ".arcade", start:"top 98%", end:"center 52%", scrub:.25},
+      });
+      gsap.utils.toArray<HTMLElement>("#ai-exploration .surface-card, .oodles").forEach((card) => {
+        gsap.from(card, {
+          y: 55, rotationX: -10, transformPerspective: 850, ease: "none",
+          scrollTrigger: { trigger: card, start: "top bottom", end: "top 65%", scrub: true },
+        });
+      });
       gsap.utils.toArray<HTMLElement>(".reveal-section").forEach((el) => {
         gsap.fromTo(
           el,
@@ -190,18 +218,6 @@ export function HomeClient({
     }, rootRef);
     return () => ctx.revert();
   }, [reducedMotion]);
-
-  const runSdlcPipeline = () => {
-    if (autoRunning) return;
-    setAutoRunning(true);
-    setActiveStep(0);
-    SDLC_STEPS.forEach((_, idx) => {
-      setTimeout(() => {
-        setActiveStep(idx);
-        if (idx === SDLC_STEPS.length - 1) setAutoRunning(false);
-      }, idx * 420);
-    });
-  };
 
   const submitContact = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -220,157 +236,41 @@ export function HomeClient({
     }
   };
 
-  const skillsByCategory = skills.reduce<Record<string, Skill[]>>((acc, s) => {
-    if (!acc[s.category]) acc[s.category] = [];
-    acc[s.category].push(s);
-    return acc;
-  }, {});
-
   return (
-    <div ref={rootRef} className="architectural-grid relative">
+    <div ref={rootRef} className="portfolio relative">
       {/* Scroll Progress Bar */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px]">
         <div
           ref={progressRef}
-          className="h-full origin-left scale-x-0 bg-gradient-to-r from-[var(--accent)] via-[var(--accent-secondary)] to-[var(--accent-tertiary)]"
+          className="h-full origin-left bg-gradient-to-r from-[var(--accent)] via-[var(--accent-secondary)] to-[var(--accent-tertiary)]"
         />
       </div>
-      {/* 2. HERO SECTION */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:px-8 lg:pt-18">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55 }}
-            className="lg:col-span-6"
-          >
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              <span className="text-[var(--fg)]">{profile.headline}</span>
-            </div>
-
-            <h1 className="mt-5 font-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-[3.25rem] lg:leading-[1.1]">
-              Building Software. Engineering Solutions.{" "}
-              <span className="text-[var(--accent)]">Exploring AI.</span>
-            </h1>
-
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--fg-muted)] sm:text-lg">
-              {profile.tagline}
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <MagneticButton href="#projects" variant="primary">
-                Explore My Work <ArrowRight className="h-4 w-4" />
-              </MagneticButton>
-              <MagneticButton href="#contact" variant="secondary">
-                Get In Touch
-              </MagneticButton>
-              <MagneticButton href={profile.resume_url} variant="ghost" download>
-                <Download className="h-4 w-4" /> Resume
-              </MagneticButton>
-            </div>
-
-            {/* Profile Image Placeholder Card */}
-            <div className="surface-card mt-8 flex items-center gap-4 rounded-2xl p-4">
-              <div
-                aria-label="Profile image placeholder"
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--accent)]"
-              >
-                <User className="h-6 w-6" />
-              </div>
-              <div>
-                <div className="font-display text-sm font-semibold">{profile.name}</div>
-                <div className="font-mono text-xs text-[var(--fg-muted)]">
-                  Software Engineer · Full-Cycle SDLC · Backend & AI Exploration
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-          <div className="lg:col-span-6">
-            <HeroSceneWrapper />
-          </div>
-        </div>
-      </section>
-
-      {/* PROMINENT PAGE DISCOVERY STRIP */}
-      <section className="border-t border-[var(--border)] bg-[var(--bg-elevated)]/60 py-10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-xs uppercase tracking-widest text-[var(--accent)]">
-              Interactive Portfolio Pages · Click any card to open
-            </p>
-            <span className="font-mono text-[11px] text-[var(--fg-muted)]">
-              7 dedicated experiences
-            </span>
-          </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { href: "/projects", title: "Projects & Case Studies", desc: "Detailed breakdown of all 6 projects", icon: FolderGit2 },
-              { href: "/skills", title: "3D Skill Universe", desc: "Interactive 3D & 2D map of verified tech", icon: Cpu },
-              { href: "/ai", title: "Ask Pranjal AI", desc: "Chat with my verified experience & resume", icon: Sparkles },
-              { href: "/recruiter", title: "Recruiter JD Matcher", desc: "Paste a job description to check alignment", icon: Briefcase },
-              { href: "/terminal", title: "Developer Terminal", desc: "Interactive CLI with simulated commands", icon: TerminalIcon },
-              { href: "/labs", title: "Engineering Labs", desc: "Live REST API, RAG search & MCP explorer", icon: FlaskConical },
-              { href: "/blog", title: "Technical Blog", desc: "Engineering notes on SDLC & Generative AI", icon: BookOpen },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="surface-card group flex items-start gap-3 rounded-xl p-3.5 transition-all hover:border-[var(--accent)]"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-fg)] transition-colors">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-display text-sm font-semibold">{item.title}</span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--fg-muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all" />
-                    </div>
-                    <p className="mt-0.5 text-xs text-[var(--fg-muted)]">{item.desc}</p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. PROFESSIONAL INTRODUCTION (ABOUT ME) */}
-      <section id="about" className="reveal-section border-t border-[var(--border)] py-20">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-          <div className="lg:col-span-5">
-            <p className="font-mono text-xs uppercase tracking-widest text-[var(--accent)]">
-              01 / About Me
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-              Full-cycle engineering grounded in real-world delivery.
-            </h2>
-          </div>
-          <div className="surface-card rounded-2xl p-6 lg:col-span-7">
-            <p className="text-base leading-relaxed text-[var(--fg)]">{profile.bio}</p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3 font-mono text-xs">
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                <div className="text-[var(--accent)]">Enterprise SDLC</div>
-                <div className="mt-1 text-[var(--fg-muted)]">Requirements to delivery</div>
-              </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                <div className="text-[var(--accent)]">Backend & Web</div>
-                <div className="mt-1 text-[var(--fg-muted)]">Python, FastAPI, React, SQL</div>
-              </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                <div className="text-[var(--accent)]">AI Exploration</div>
-                <div className="mt-1 text-[var(--fg-muted)]">PyTorch, Diffusers & Spaces</div>
-              </div>
+      <div className="intro">
+        <HeroSceneWrapper />
+        <section className="opening">
+          <div className="identity">
+            <div className="eyebrow"><i /> Software engineer · Applied AI</div>
+            <h1 className="font-display">{profile.name.split(" ")[0]}<br /><em>{profile.name.split(" ").slice(1).join(" ")}.</em></h1>
+            <p>I build custom ERP software and connect AI services to business workflows through APIs, chatbots, and automation.</p>
+            <div className="actions">
+              <a href="#projects">View projects <ArrowUpRight size={19}/></a>
+              <a href={profile.resume_url} download><Download size={17}/> Resume</a>
             </div>
           </div>
-        </div>
-      </section>
+          <div className="scroll-cue"><a href="#about"><ArrowDown size={18}/> Scroll to unpack</a><a href="#desk"><Monitor size={17}/> Visit my desk</a></div>
+        </section>
+        <section id="about" className="reveal-section">
+          <div className="eyebrow">01 / About me</div>
+          <h2 className="font-display">Inside the stack.</h2>
+          <p>{profile.bio}</p>
+          <Link className="inline-flex gap-2 mt-6 text-[var(--accent)]" href="/skills">Explore my 3D skill map <ArrowUpRight/></Link>
+        </section>
+      </div>
 
+
+      <Workspace/>
       {/* 4. TECHNICAL EXPERTISE */}
-      <section id="skills" className="reveal-section border-t border-[var(--border)] bg-[var(--bg)]/80 py-20">
+      <section id="skills" className="border-t border-[var(--border)] bg-[var(--bg)]/80 py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -378,7 +278,7 @@ export function HomeClient({
                 02 / Technical Expertise
               </p>
               <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-                Skills organized by experience & exploration.
+                My toolkit
               </h2>
             </div>
             <Link href="/skills" className="font-mono text-xs text-[var(--accent)] hover:underline">
@@ -386,31 +286,8 @@ export function HomeClient({
             </Link>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {Object.entries(skillsByCategory).map(([category, items]) => (
-              <div key={category} className="surface-card rounded-2xl p-6">
-                <h3 className="font-mono text-xs uppercase tracking-wider text-[var(--accent)]">
-                  {category}
-                </h3>
-                <div className="mt-4 space-y-2.5">
-                  {items.map((sk) => {
-                    const badge = getSkillLevelBadge(sk.description);
-                    return (
-                      <div
-                        key={sk.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
-                      >
-                        <span className="text-sm font-medium">{sk.name}</span>
-                        <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] ${badge.cls}`}>
-                          {badge.label}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
+          <p className="mt-3 text-[var(--fg-muted)]">Press a key to explore how I use each technology.</p>
+          <SkillKeyboard skills={skills}/>
         </div>
       </section>
 
@@ -424,15 +301,29 @@ export function HomeClient({
             Software Engineer — Netlink &amp; Oodles
           </h2>
           <p className="mt-2 font-mono text-xs text-[var(--fg-muted)]">
-            Full-Cycle Enterprise Software Development · Government Projects &amp; Modern Engineering
+            Government software · Custom ERP · AI chatbots
           </p>
 
-          <div className="surface-card mt-8 rounded-2xl p-6 sm:p-8">
-            <p className="text-sm leading-relaxed text-[var(--fg-muted)]">
-              {experience[0]?.summary ||
-                "Worked as a Software Engineer at Netlink, contributing to the development and delivery of enterprise-level software solutions for government-sector clients across the complete software development lifecycle."}
-            </p>
-
+          {netlink && (
+            <article className="netlink mt-8">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-widest mb-3">01 / First company</p>
+                <h3 className="font-display text-3xl font-semibold">Netlink</h3>
+                <p className="mt-2 font-mono text-sm">{netlink.role}</p>
+                <p className="mt-5 max-w-2xl text-lg leading-relaxed">{netlink.summary}</p>
+                <ul className="mt-6 flex flex-wrap gap-2">
+                  {netlink.skills.map(skill=><li key={skill} className="border px-3 py-1 text-xs font-mono">{skill}</li>)}
+                </ul>
+              </div>
+              <div className="rack" aria-hidden="true">
+                {["WEB", "API", "SQL"].map(name => (
+                  <div className="server-unit" key={name}>
+                    <span>{name}</span><i/><b/>
+                  </div>
+                ))}
+              </div>
+              <details className="col-span-full mt-6" onToggle={() => ScrollTrigger.refresh()}>
+                <summary className="font-mono text-sm cursor-pointer">Delivery process and responsibilities</summary>
             {/* Full-cycle workflow bar */}
             <div className="mt-6 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 font-mono text-[11px]">
               {[
@@ -463,34 +354,28 @@ export function HomeClient({
               ))}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-5">
-              <span className="font-mono text-xs text-[var(--fg-muted)]">Stack:</span>
-              {["Python", "JavaScript", "Frappe Framework", "MariaDB", "SQL"].map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-xs"
-                >
-                  {tech}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {experience[1] && (
-            <div className="surface-card mt-6 rounded-2xl border-dashed p-6 sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-xl font-semibold">
-                  {experience[1].role} — Oodles
-                </h3>
-                <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-0.5 font-mono text-[11px] text-amber-400">
-                  {experience[1].period}
-                </span>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--fg-muted)]">
-                {experience[1].summary}
-              </p>
-            </div>
+              </details>
+            </article>
           )}
+
+          {oodles && (
+            <article className="oodles mt-8">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-widest mb-3">02 / Second company</p>
+                <h3 className="font-display text-3xl font-semibold">Oodles</h3>
+                <p className="mt-2 font-mono text-sm">{oodles.role}</p>
+                <p className="mt-5 max-w-2xl text-lg leading-relaxed">{oodles.summary}</p>
+                <ul className="mt-6 flex flex-wrap gap-2">
+                  {oodles.skills.map(skill=><li key={skill} className="border px-3 py-1 text-xs font-mono">{skill}</li>)}
+                </ul>
+              </div>
+              <div className="bot-stage" aria-hidden="true">
+                <div className="bot-head"><i/><i/><b/></div>
+                <div className="bot-chat"><i/><i/><i/></div>
+              </div>
+            </article>
+          )}
+
         </div>
       </section>
 
@@ -503,7 +388,7 @@ export function HomeClient({
                 04 / Projects & Explorations
               </p>
               <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-                Selected Engineering & AI Work
+                Project arcade
               </h2>
             </div>
             <Link href="/projects" className="font-mono text-xs text-[var(--accent)] hover:underline">
@@ -511,11 +396,14 @@ export function HomeClient({
             </Link>
           </div>
 
+          <Arcade projects={projects}/>
+          <details className="archive" onToggle={()=>ScrollTrigger.refresh()}>
+            <summary>Browse the project list ({projects.length})</summary>
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {projects.slice(0, 12).map((project) => (
+            {projects.map((project, index) => (
               <div
                 key={project.slug}
-                className="surface-card flex flex-col justify-between rounded-2xl p-6 transition-all hover:border-[var(--accent)]"
+                className="surface-card flex flex-col justify-between rounded-2xl p-6 transition-colors hover:border-[var(--accent)]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
@@ -541,108 +429,61 @@ export function HomeClient({
                 </div>
 
                 <div className="mt-5 flex items-center justify-between border-t border-[var(--border)] pt-4 font-mono text-xs">
+                  <ProjectDisk number={index + 1}/>
                   <Link
                     href={`/projects/${project.slug}`}
                     className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
                   >
                     Details <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
-                  <div className="flex items-center gap-3 text-[var(--fg-muted)]">
-                    <span className="inline-flex items-center gap-1 opacity-70" title="GitHub placeholder">
-                      <GitBranch className="h-3.5 w-3.5" /> Repo
-                    </span>
-                    <span className="inline-flex items-center gap-1 opacity-70" title="Live demo placeholder">
-                      <ExternalLink className="h-3.5 w-3.5" /> Demo
-                    </span>
-                  </div>
+
                 </div>
               </div>
             ))}
           </div>
+          </details>
         </div>
       </section>
 
       {/* 7. END-TO-END SOFTWARE DEVELOPMENT WORKFLOW */}
       <section id="workflow" className="reveal-section border-t border-[var(--border)] py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-[var(--accent)]">
-                05 / End-to-End Software Development
-              </p>
-              <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-                8-Stage Engineering Lifecycle
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={runSdlcPipeline}
-              disabled={autoRunning}
-              className="rounded-full border border-[var(--accent)]/50 bg-[var(--accent)]/15 px-4 py-2 font-mono text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {autoRunning ? "RUNNING PIPELINE..." : "▶ RUN 8-STAGE PIPELINE"}
-            </button>
-          </div>
-
-          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {SDLC_STEPS.map((st, idx) => (
-              <button
-                key={st.code}
-                type="button"
-                onClick={() => setActiveStep(idx)}
-                className={`surface-card rounded-2xl p-5 text-left transition-all cursor-pointer ${
-                  activeStep === idx ? "border-[var(--accent)] bg-[var(--accent)]/10" : ""
-                }`}
-              >
-                <div className="font-mono text-xs text-[var(--accent)]">{st.code}</div>
-                <div className="mt-1 font-display text-lg font-semibold">{st.title}</div>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--fg-muted)]">{st.desc}</p>
-              </button>
-            ))}
-          </div>
+          <p className="font-mono text-xs uppercase tracking-widest text-[var(--accent)]">05 / Engineering process</p>
+          <h2 className="mt-2 font-display font-semibold">From discovery to deployment</h2>
+          <WorkflowDeck />
         </div>
       </section>
 
-      {/* 8. AI & GENERATIVE AI EXPLORATION */}
+      {/* 8. APPLIED AI */}
       <section id="ai-exploration" className="reveal-section border-t border-[var(--border)] bg-[var(--bg)]/80 py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <p className="font-mono text-xs uppercase tracking-widest text-[var(--accent)]">
-            06 / AI & Generative AI Exploration
+            06 / Applied AI & integrations
           </p>
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            Hands-on experimentation in AI engineering.
+            AI in practice
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-[var(--fg-muted)]">
-            Focused on learning model internals, inference pipelines, and practical Python-based
-            deployment workflows.
+            Step through an API request, see how a chatbot retrieves information, or follow a message from question to reply.
           </p>
 
+          <Lab/>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             {[
               {
-                title: "Generative AI",
+                title: "AI chatbots",
                 icon: Sparkles,
-                items: [
-                  "Stable Video Diffusion",
-                  "Image-to-video generation",
-                  "Diffusion models",
-                  "Hugging Face Diffusers",
-                ],
+                items: ["AI chatbot at Oodles", "Medical chatbot at Oodles", "Streaming responses"],
               },
               {
-                title: "Machine Learning Infrastructure",
+                title: "Knowledge retrieval",
                 icon: Cpu,
-                items: ["PyTorch", "Model loading", "Model inference", "Precision management"],
+                items: ["Document search", "RAG pipelines", "Answers with sources"],
               },
               {
-                title: "AI Application Development",
+                title: "Application integrations",
                 icon: Layers,
-                items: [
-                  "Python",
-                  "FastAPI",
-                  "Hugging Face Spaces",
-                  "AI application deployment",
-                ],
+                items: ["FastAPI and REST APIs", "n8n automation", "MCP tools"],
               },
             ].map((group) => {
               const Icon = group.icon;
@@ -676,25 +517,83 @@ export function HomeClient({
           <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
             Engineering progression.
           </h2>
-          <div className="relative mt-10 space-y-4 pl-7">
+          <div className="career-sequence">
+            <div className="milestone-frame" aria-hidden="true">
+              <div className="milestone-reel">
+                {CAREER_ICONS.map((Icon,index) => (
+                  <div key={index} style={{transform: `rotateX(${index*360/CAREER_ICONS.length}deg) translateZ(77px)`}}>
+                    <Icon size={44} strokeWidth={1.6}/>
+                    <strong>0{index+1}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          <div className="career-film relative space-y-4 pl-7">
             <div className="absolute bottom-2 left-1 top-2 w-[2px] rounded-full bg-[var(--border)]">
               <div
                 ref={timelineFillRef}
                 className="h-full w-full origin-top rounded-full bg-gradient-to-b from-[var(--accent)] via-[var(--accent-secondary)] to-[var(--accent-tertiary)]"
               />
             </div>
-            {CAREER_TIMELINE.map((item) => (
-              <div key={item.stage} className="surface-card relative rounded-2xl p-5">
+            {CAREER_TIMELINE.map((item,index) => (
+              <div key={item.stage} className="career-shot surface-card relative rounded-2xl p-5">
+                <b aria-hidden="true">0{index+1}</b>
                 <span className="font-mono text-[11px] text-[var(--accent)]">{item.tag}</span>
                 <h3 className="mt-1 font-display text-lg font-semibold">{item.stage}</h3>
                 <p className="mt-1.5 text-sm text-[var(--fg-muted)]">{item.detail}</p>
               </div>
             ))}
           </div>
+          </div>
         </div>
       </section>
 
       {/* 10. CONTACT SECTION */}
+      {/* PROMINENT PAGE DISCOVERY STRIP */}
+      <section className="border-t border-[var(--border)] bg-[var(--bg-elevated)]/60 py-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-xs uppercase tracking-widest text-[var(--accent)]">
+              Explore the portfolio
+            </p>
+            <span className="font-mono text-[11px] text-[var(--fg-muted)]">
+              
+            </span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { href: "/projects", title: "Projects & Case Studies", desc: "Architecture and implementation", icon: FolderGit2 },
+              { href: "/skills", title: "3D Skill Universe", desc: "Interactive 3D & 2D map of verified tech", icon: Cpu },
+              { href: "/ai", title: "Ask Pranjal AI", desc: "Chat with my verified experience & resume", icon: Sparkles },
+              { href: "/recruiter", title: "Recruiter JD Matcher", desc: "Paste a job description to check alignment", icon: Briefcase },
+              { href: "/terminal", title: "Developer Terminal", desc: "Interactive CLI with simulated commands", icon: TerminalIcon },
+              { href: "/labs", title: "Engineering Labs", desc: "Live REST API, RAG search & MCP explorer", icon: FlaskConical },
+              { href: "/blog", title: "Technical Blog", desc: "Notes on software delivery and integrations", icon: BookOpen },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="surface-card group flex items-start gap-3 rounded-xl p-3.5 transition-colors hover:border-[var(--accent)]"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-fg)] transition-colors">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-display text-sm font-semibold">{item.title}</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--fg-muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all" />
+                    </div>
+                    <p className="mt-0.5 text-xs text-[var(--fg-muted)]">{item.desc}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       <section id="contact" className="reveal-section border-t border-[var(--border)] bg-[var(--bg)]/80 py-20">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-5">
@@ -702,7 +601,7 @@ export function HomeClient({
               08 / Contact
             </p>
             <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-              Have an interesting project or opportunity?
+              Let’s build something.
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-[var(--fg-muted)]">
               {profile.availability_note}
@@ -710,21 +609,32 @@ export function HomeClient({
             <div className="mt-6 space-y-2.5 font-mono text-xs text-[var(--fg-muted)]">
               <p className="flex items-center gap-2 text-[var(--fg)]">
                 <Mail className="h-4 w-4 text-[var(--accent)]" />
-                <span>{profile.email} (editable placeholder)</span>
+                <a href={`mailto:${profile.email}`} className="hover:underline">{profile.email}</a>
               </p>
-              <p>LinkedIn: [Add LinkedIn URL in Admin]</p>
-              <p>GitHub: [Add GitHub URL in Admin]</p>
+              {profile.linkedin_url && <p><a href={profile.linkedin_url}>LinkedIn ↗</a></p>}
+              {profile.github_url && <p><a href={profile.github_url}>GitHub ↗</a></p>}
               <p>
                 <a href={profile.resume_url} download className="text-[var(--accent)] hover:underline">
                   Download Resume →
                 </a>
               </p>
             </div>
+            <div className="mail-scene" aria-hidden="true" data-status={contactStatus}>
+              <div className="envelope">
+                <div className="letter" style={{ transform: `translateY(-${Math.min(64, contactForm.message.length * 1.2)}px)` }}>
+                  <b>PS.</b>
+                  {[0, 1, 2].map(row => <i key={row} style={{width: Math.min(100, Math.max(0, contactForm.message.length - row * 20) * 5) + "%"}}/>)}
+                </div>
+                <div className="mail-fold"/>
+              </div>
+            </div>
           </div>
 
           <form
+            onChange={() => { if (contactStatus !== "sending") setContactStatus("idle"); }}
             onSubmit={submitContact}
             className="surface-card space-y-4 rounded-2xl p-6 lg:col-span-7"
+            aria-busy={contactStatus === "sending"}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -795,17 +705,17 @@ export function HomeClient({
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
               />
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap gap-4 items-center justify-between" aria-live="polite">
               <MagneticButton type="submit" disabled={contactStatus === "sending"}>
                 {contactStatus === "sending" ? "Sending..." : "Send Message"}
               </MagneticButton>
               {contactStatus === "sent" && (
-                <span className="font-mono text-xs text-emerald-400">
+                <span className="font-mono text-xs text-[var(--fg)]">
                   Inquiry received — thank you!
                 </span>
               )}
               {contactStatus === "error" && (
-                <span className="font-mono text-xs text-rose-400">
+                <span className="font-mono text-xs text-[var(--fg)]">
                   Could not submit right now. Please email {profile.email}.
                 </span>
               )}
