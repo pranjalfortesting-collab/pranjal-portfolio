@@ -45,12 +45,14 @@ class ChatProvider:
         self.max_tokens = max_tokens
         self.pool = pool or KeyPool(keys)
 
-    async def stream(self, system: str, prompt: str) -> AsyncIterator[str]:
+    async def stream(
+        self, system: str, prompt: str, max_tokens: int | None = None
+    ) -> AsyncIterator[str]:
         """Retry only before the first token. An empty stream requests local fallback."""
         body = {
             "model": self.model,
             "stream": True,
-            "max_tokens": self.max_tokens,
+            "max_tokens": max_tokens or self.max_tokens,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": prompt},

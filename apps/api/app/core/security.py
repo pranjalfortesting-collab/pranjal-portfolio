@@ -83,6 +83,20 @@ async def require_admin(
     return payload
 
 
+def is_admin_request(request: Request, settings: Settings) -> bool:
+    auth = request.headers.get("authorization", "")
+    if not auth.lower().startswith("bearer "):
+        return False
+    token = auth[7:].strip()
+    if not token:
+        return False
+    try:
+        payload = decode_access_token(token, settings)
+        return payload.get("role") == "admin"
+    except HTTPException:
+        return False
+
+
 class SlidingWindowRateLimiter:
     """In-memory sliding-window rate limiter keyed by client IP + route bucket."""
 

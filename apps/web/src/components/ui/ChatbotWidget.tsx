@@ -54,9 +54,17 @@ export function ChatbotWidget() {
     setStreaming(true);
 
     try {
+      const adminToken =
+        typeof window !== "undefined"
+          ? window.sessionStorage.getItem("pranjal-admin-token")
+          : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (adminToken) {
+        headers.Authorization = `Bearer ${adminToken}`;
+      }
       const res = await fetch(`${API_BASE}/ai/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ message: trimmed, conversation_id: conversationId }),
       });
       if (!res.ok || !res.body) throw new Error("API unavailable");

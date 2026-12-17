@@ -78,10 +78,12 @@ class ChatRouter:
                 )
             )
 
-    async def stream(self, system: str, prompt: str) -> AsyncIterator[ChatToken]:
+    async def stream(
+        self, system: str, prompt: str, max_tokens: int | None = None
+    ) -> AsyncIterator[ChatToken]:
         for provider in self.providers:
             started = False
-            async for text in provider.stream(system, prompt):
+            async for text in provider.stream(system, prompt, max_tokens=max_tokens):
                 started = True
                 yield ChatToken(text, provider.name, provider.model)
             if started:

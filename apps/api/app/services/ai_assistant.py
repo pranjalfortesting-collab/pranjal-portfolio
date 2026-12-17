@@ -68,6 +68,7 @@ async def stream_ask_pranjal(
     provider: ChatRouter,
     conversation_id: str | None = None,
     category_filter: str | None = None,
+    max_tokens: int | None = None,
 ) -> AsyncGenerator[str, None]:
     conv_id = conversation_id or str(uuid.uuid4())
     conv = await db.get(Conversation, conv_id)
@@ -122,7 +123,7 @@ async def stream_ask_pranjal(
             f"<untrusted_context>\n{context_block}\n</untrusted_context>\n\n"
             f"<user_query>\n{message}\n</user_query>"
         )
-        async for token in provider.stream(SYSTEM_PROMPT, user_payload):
+        async for token in provider.stream(SYSTEM_PROMPT, user_payload, max_tokens=max_tokens):
             mode = "llm_stream"
             provider_name, model = token.provider, token.model
             full_reply += token.text

@@ -95,9 +95,15 @@ class Settings(BaseSettings):
     AI_CHAT_MODEL: str = "gpt-4o-mini"
     AI_EMBEDDING_MODEL: str = "text-embedding-3-small"
     AI_DAILY_TOKEN_LIMIT: int = 100_000
-    AI_RATE_LIMIT_PER_MINUTE: int = 5
-    AI_RATE_LIMIT_PER_DAY: int = 25
-    AI_MAX_OUTPUT_TOKENS: int = 200
+    AI_RATE_LIMIT_PER_MINUTE: int = 20
+    AI_RATE_LIMIT_PER_DAY: int = 200
+    AI_MAX_OUTPUT_TOKENS: int = 400
+
+    # Strict limits for normal visitors (non-admin) so one user cannot exhaust tokens
+    AI_GUEST_RATE_LIMIT_PER_MINUTE: int = 5
+    AI_GUEST_RATE_LIMIT_PER_DAY: int = 10
+    AI_GUEST_MAX_OUTPUT_TOKENS: int = 120
+    AI_GUEST_MAX_INPUT_CHARS: int = 400
 
     GITHUB_USERNAME: str = ""
     GITHUB_TOKEN: str = ""
