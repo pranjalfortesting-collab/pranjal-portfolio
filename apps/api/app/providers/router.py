@@ -20,11 +20,31 @@ class ChatToken:
 class ChatRouter:
     def __init__(self, settings: Settings, client: httpx.AsyncClient):
         self.providers: list[ChatProvider] = []
+        cooldown = settings.AI_KEY_COOLDOWN_SECONDS
+
         if keys := settings.openrouter_keys:
             self.providers.append(
-                ChatProvider(client, "openrouter", settings.OPENROUTER_MODEL, OPENROUTER_URL, keys)
+                ChatProvider(
+                    client,
+                    "openrouter",
+                    settings.OPENROUTER_MODEL,
+                    OPENROUTER_URL,
+                    keys,
+                    cooldown_seconds=cooldown,
+                )
             )
-        elif settings.AI_API_KEY:
+        if nvidia_keys := settings.nvidia_keys:
+            self.providers.append(
+                ChatProvider(
+                    client,
+                    "nvidia",
+                    settings.NVIDIA_MODEL,
+                    settings.NVIDIA_BASE_URL,
+                    nvidia_keys,
+                    cooldown_seconds=cooldown,
+                )
+            )
+        if not self.providers and settings.AI_API_KEY:
             self.providers.append(
                 ChatProvider(
                     client,
@@ -32,12 +52,22 @@ class ChatRouter:
                     settings.AI_CHAT_MODEL,
                     settings.AI_BASE_URL.rstrip("/") + "/chat/completions",
                     [SecretStr(settings.AI_API_KEY)],
+                    cooldown_seconds=cooldown,
                 )
             )
 
         for backup in settings.AI_FALLBACK_PROVIDERS:
             url = str(backup.base_url).rstrip("/") + "/chat/completions"
-            self.providers.append(ChatProvider(client, backup.name, backup.model, url, backup.keys))
+            self.providers.append(
+                ChatProvider(
+                    client,
+                    backup.name,
+                    backup.model,
+                    url,
+                    backup.keys,
+                    cooldown_seconds=cooldown,
+                )
+            )
 
     async def stream(self, system: str, prompt: str) -> AsyncIterator[ChatToken]:
         for provider in self.providers:

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowUp,
@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Eye,
   Gamepad2,
+  HelpCircle,
   LayoutList,
   Mail,
   MapPin,
@@ -25,7 +26,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, buildGmailComposeHref, buildMailtoHref } from "@/lib/api";
 import type { Experience, Profile, Project, Skill } from "@/types/portfolio";
 import {
   COLLECTIBLE_CORES,
@@ -89,6 +90,7 @@ export function WorldHUD({
   experience,
   skills,
 }: WorldHUDProps) {
+  const [helpOpen, setHelpOpen] = useState(false);
   const activeZone: WorldZone | null = telemetry.activeZone;
   const speedKmh = Math.round(telemetry.speed * 3.6);
 
@@ -169,6 +171,22 @@ export function WorldHUD({
             >
               <RotateCcw className="h-3.5 w-3.5 text-sky-400" />
               Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => setHelpOpen((v) => !v)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/20 px-3 py-2 text-xs font-semibold text-amber-100 backdrop-blur-md transition hover:bg-amber-500/35"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-amber-300" />
+              Help
+            </button>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("open-ai-chatbot"))}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-pink-400/40 bg-pink-500/20 px-3 py-2 text-xs font-semibold text-pink-100 backdrop-blur-md transition hover:bg-pink-500/35"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-pink-300" />
+              Ask AI
             </button>
             <button
               type="button"
@@ -587,7 +605,7 @@ export function WorldHUD({
                   </p>
                   <div className="flex flex-wrap gap-2.5">
                     <a
-                      href={`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(profile.email)}`}
+                      href={buildGmailComposeHref(profile.email)}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-sky-400"
@@ -596,7 +614,7 @@ export function WorldHUD({
                       Compose in Gmail ({profile.email})
                     </a>
                     <a
-                      href={`mailto:${profile.email}`}
+                      href={buildMailtoHref(profile.email)}
                       className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold hover:bg-white/20"
                     >
                       <Mail className="h-4 w-4" />
@@ -649,6 +667,70 @@ export function WorldHUD({
               Next Point
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
+          </div>
+        </div>
+      )}
+      {/* Navigation & Controls Help Modal */}
+      {helpOpen && (
+        <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-md rounded-3xl border border-white/15 bg-slate-900/95 p-6 text-white shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setHelpOpen(false)}
+              aria-label="Close help"
+              className="absolute right-4 top-4 cursor-pointer rounded-full border border-white/15 p-1.5 text-slate-300 hover:border-white hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="font-mono text-xs tracking-widest text-amber-300">
+              HOW TO NAVIGATE
+            </div>
+            <h2 className="mt-1 text-xl font-bold">3D Portfolio Controls</h2>
+
+            <ul className="mt-4 space-y-2.5 text-xs text-slate-200">
+              <li className="rounded-xl border border-white/10 bg-white/5 p-3">
+                <strong className="text-sky-300">1. Guided Point-by-Point Tour:</strong>{" "}
+                Click <strong>Next</strong>, <strong>Prev</strong>, any stop dot, or{" "}
+                <strong>Auto Tour</strong> at the bottom to auto-drive between sections.
+              </li>
+              <li className="rounded-xl border border-white/10 bg-white/5 p-3">
+                <strong className="text-sky-300">2. 2D Drive &amp; Keyboard:</strong>{" "}
+                Use <strong>WASD / Arrow keys</strong> + <strong>Space (Boost)</strong>, or the
+                on-screen <strong>2D D-Pad</strong> in the bottom-right.
+              </li>
+              <li className="rounded-xl border border-white/10 bg-white/5 p-3">
+                <strong className="text-sky-300">3. Radar Minimap &amp; Camera:</strong>{" "}
+                Click any colored dot on the top-right radar to drive straight there, or toggle{" "}
+                <strong>Chase Cam / Top-Down</strong>.
+              </li>
+              <li className="rounded-xl border border-white/10 bg-white/5 p-3">
+                <strong className="text-sky-300">4. Ask AI &amp; Classic View:</strong>{" "}
+                Click <strong>Ask AI</strong> to chat with Pranjal&apos;s AI assistant, or{" "}
+                <strong>Classic View</strong> for the standard scrollable page.
+              </li>
+            </ul>
+
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setHelpOpen(false);
+                  window.dispatchEvent(new Event("open-ai-chatbot"));
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-pink-400/40 bg-pink-500/20 px-3.5 py-2 text-xs font-semibold text-pink-100 hover:bg-pink-500/35"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Open Ask AI
+              </button>
+              <button
+                type="button"
+                onClick={() => setHelpOpen(false)}
+                className="cursor-pointer rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400"
+              >
+                Got it
+              </button>
+            </div>
           </div>
         </div>
       )}

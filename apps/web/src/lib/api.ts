@@ -3,6 +3,28 @@ import type { BlogPost, Experience, Profile, Project, Skill } from "@/types/port
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
+const DEFAULT_EMAIL_SUBJECT = "Connecting via pranjalshrivastava.in";
+const DEFAULT_EMAIL_BODY = [
+  "Hi Pranjal,",
+  "",
+  "I came across your portfolio (pranjalshrivastava.in) and would love to connect.",
+  "",
+  "Name: ",
+  "Company / Role: ",
+  "What you do / Purpose: ",
+  "Message: ",
+  "",
+  "Best regards,",
+].join("\n");
+
+export function buildMailtoHref(email: string): string {
+  return `mailto:${email}?subject=${encodeURIComponent(DEFAULT_EMAIL_SUBJECT)}&body=${encodeURIComponent(DEFAULT_EMAIL_BODY)}`;
+}
+
+export function buildGmailComposeHref(email: string): string {
+  return `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(email)}&su=${encodeURIComponent(DEFAULT_EMAIL_SUBJECT)}&body=${encodeURIComponent(DEFAULT_EMAIL_BODY)}`;
+}
+
 export const FALLBACK_PROFILE: Profile = {
   id: 1,
   name: "Pranjal Shrivastava",

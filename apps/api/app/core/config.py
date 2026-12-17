@@ -27,7 +27,7 @@ class BackupProvider(BaseModel):
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=("../../.env.local", ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
         hide_input_in_errors=True,
@@ -57,10 +57,24 @@ class Settings(BaseSettings):
     OPENROUTER_API_KEYS: SecretStr = SecretStr("")
     OPENROUTER_MODEL: str = Field("openrouter/free", min_length=1, max_length=120)
 
+    NVIDIA_API_KEYS: SecretStr = SecretStr("")
+    NVIDIA_MODEL: str = Field("meta/llama-3.1-8b-instruct", min_length=1, max_length=120)
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1/chat/completions"
+
+    # Wait 25 hours (90,000s) before retrying a key that hit its daily limit
+    AI_KEY_COOLDOWN_SECONDS: int = 25 * 3600
+
+    @staticmethod
+    def _split_keys(secret: SecretStr) -> list[SecretStr]:
+        return [SecretStr(key.strip()) for key in secret.get_secret_value().split(",") if key.strip()]
+
     @property
     def openrouter_keys(self) -> list[SecretStr]:
-        raw = self.OPENROUTER_API_KEYS.get_secret_value()
-        return [SecretStr(key.strip()) for key in raw.split(",") if key.strip()]
+        return self._split_keys(self.OPENROUTER_API_KEYS)
+
+    @property
+    def nvidia_keys(self) -> list[SecretStr]:
+        return self._split_keys(self.NVIDIA_API_KEYS)
 
     AI_FALLBACK_PROVIDERS: list[BackupProvider] = Field(default_factory=list, repr=False)
     AI_PROVIDER: str = "openai_compatible"
@@ -81,7 +95,7 @@ class Settings(BaseSettings):
 
     @property
     def is_postgres(self) -> bool:
-        return self.DATABASE_URL.startswith("postgresql")
+        return self.DATABASE_URL.startswith("postgres")
 
 
 @lru_cache

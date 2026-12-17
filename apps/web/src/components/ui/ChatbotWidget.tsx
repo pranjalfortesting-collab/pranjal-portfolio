@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Companion } from "@/components/three/Universe";
 import { Send, Sparkles, X, Maximize2 } from "lucide-react";
@@ -21,6 +21,20 @@ const QUICK_PROMPTS = [
 
 export function ChatbotWidget() {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem("ai_welcomed")) {
+        setOpen(true);
+        localStorage.setItem("ai_welcomed", "1");
+      }
+    } catch {
+      // ignore storage errors
+    }
+    const onOpen = () => setOpen(true);
+    window.addEventListener("open-ai-chatbot", onOpen);
+    return () => window.removeEventListener("open-ai-chatbot", onOpen);
+  }, []);
   const [messages, setMessages] = useState<Msg[]>([
     {
       role: "assistant",

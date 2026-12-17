@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -28,8 +28,7 @@ import { WorkflowDeck } from "@/components/three/WorkflowDeck";
 import { SkillKeyboard } from "@/components/three/SkillKeyboard";
 import { ProjectDisk } from "@/components/three/ProjectDisk";
 import { HeroSceneWrapper } from "@/components/three/HeroSceneWrapper";
-import { MagneticButton } from "@/components/ui/MagneticButton";
-import { API_BASE } from "@/lib/api";
+import { buildMailtoHref } from "@/lib/api";
 import type { Experience, Profile, Project, Skill } from "@/types/portfolio";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -101,14 +100,6 @@ export function HomeClient({
   const timelineFillRef = useRef<HTMLDivElement>(null);
   const oodles = experience.find(job => job.organization.startsWith("Oodles"));
   const netlink = experience.find(job => job.organization.startsWith("Netlink"));
-  const [contactForm, setContactForm] = useState({
-    name: "",
-    email: "",
-    company: "",
-    inquiry_type: "opportunity",
-    message: "",
-  });
-  const [contactStatus, setContactStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
   useEffect(() => {
 
@@ -218,23 +209,6 @@ export function HomeClient({
     }, rootRef);
     return () => ctx.revert();
   }, [reducedMotion]);
-
-  const submitContact = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setContactStatus("sending");
-    try {
-      const res = await fetch(`${API_BASE}/contact`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(contactForm),
-      });
-      if (!res.ok) throw new Error("Failed");
-      setContactStatus("sent");
-      setContactForm({ name: "", email: "", company: "", inquiry_type: "opportunity", message: "" });
-    } catch {
-      setContactStatus("error");
-    }
-  };
 
   return (
     <div ref={rootRef} className="portfolio relative">
@@ -609,7 +583,12 @@ export function HomeClient({
             <div className="mt-6 space-y-2.5 font-mono text-xs text-[var(--fg-muted)]">
               <p className="flex items-center gap-2 text-[var(--fg)]">
                 <Mail className="h-4 w-4 text-[var(--accent)]" />
-                <a href={`mailto:${profile.email}`} className="hover:underline">{profile.email}</a>
+                <a
+                  href={buildMailtoHref(profile.email)}
+                  className="hover:underline"
+                >
+                  {profile.email}
+                </a>
               </p>
               {profile.linkedin_url && <p><a href={profile.linkedin_url}>LinkedIn ↗</a></p>}
               {profile.github_url && <p><a href={profile.github_url}>GitHub ↗</a></p>}
@@ -619,108 +598,51 @@ export function HomeClient({
                 </a>
               </p>
             </div>
-            <div className="mail-scene" aria-hidden="true" data-status={contactStatus}>
+            <div className="mail-scene" aria-hidden="true" data-status="idle">
               <div className="envelope">
-                <div className="letter" style={{ transform: `translateY(-${Math.min(64, contactForm.message.length * 1.2)}px)` }}>
+                <div className="letter" style={{ transform: "translateY(-18px)" }}>
                   <b>PS.</b>
-                  {[0, 1, 2].map(row => <i key={row} style={{width: Math.min(100, Math.max(0, contactForm.message.length - row * 20) * 5) + "%"}}/>)}
+                  {[0, 1, 2].map(row => <i key={row} style={{ width: `${90 - row * 15}%` }} />)}
                 </div>
                 <div className="mail-fold"/>
               </div>
             </div>
           </div>
 
-          <form
-            onChange={() => { if (contactStatus !== "sending") setContactStatus("idle"); }}
-            onSubmit={submitContact}
-            className="surface-card space-y-4 rounded-2xl p-6 lg:col-span-7"
-            aria-busy={contactStatus === "sending"}
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block font-mono text-xs text-[var(--fg-muted)]" htmlFor="c-name">
-                  Name
-                </label>
-                <input
-                  id="c-name"
-                  required
-                  value={contactForm.name}
-                  onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-mono text-xs text-[var(--fg-muted)]" htmlFor="c-email">
-                  Email
-                </label>
-                <input
-                  id="c-email"
-                  type="email"
-                  required
-                  value={contactForm.email}
-                  onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
-                />
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block font-mono text-xs text-[var(--fg-muted)]" htmlFor="c-company">
-                  Company / Organization
-                </label>
-                <input
-                  id="c-company"
-                  value={contactForm.company}
-                  onChange={(e) => setContactForm({ ...contactForm, company: e.target.value })}
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block font-mono text-xs text-[var(--fg-muted)]" htmlFor="c-type">
-                  Inquiry Type
-                </label>
-                <select
-                  id="c-type"
-                  value={contactForm.inquiry_type}
-                  onChange={(e) => setContactForm({ ...contactForm, inquiry_type: e.target.value })}
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
-                >
-                  <option value="opportunity">Software Engineering Role</option>
-                  <option value="ai_engineering">AI / Backend Collaboration</option>
-                  <option value="project">Project Inquiry</option>
-                </select>
-              </div>
-            </div>
+          <div className="surface-card flex flex-col justify-between gap-6 rounded-2xl p-6 lg:col-span-7">
             <div>
-              <label className="mb-1 block font-mono text-xs text-[var(--fg-muted)]" htmlFor="c-msg">
-                Message
-              </label>
-              <textarea
-                id="c-msg"
-                rows={4}
-                required
-                minLength={10}
-                value={contactForm.message}
-                onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
-              />
+              <p className="font-mono text-xs uppercase tracking-widest text-[var(--accent)]">
+                Direct Contact
+              </p>
+              <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight">
+                Reach out directly via email
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--fg-muted)]">
+                Click below to open your email app addressed to{" "}
+                <span className="font-mono text-[var(--fg)]">{profile.email}</span>.
+              </p>
             </div>
-            <div className="flex flex-wrap gap-4 items-center justify-between" aria-live="polite">
-              <MagneticButton type="submit" disabled={contactStatus === "sending"}>
-                {contactStatus === "sending" ? "Sending..." : "Send Message"}
-              </MagneticButton>
-              {contactStatus === "sent" && (
-                <span className="font-mono text-xs text-[var(--fg)]">
-                  Inquiry received — thank you!
-                </span>
-              )}
-              {contactStatus === "error" && (
-                <span className="font-mono text-xs text-[var(--fg)]">
-                  Could not submit right now. Please email {profile.email}.
-                </span>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={buildMailtoHref(profile.email)}
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-semibold text-slate-950 transition hover:opacity-90"
+              >
+                <Mail className="h-4 w-4" />
+                Email {profile.email}
+              </a>
+              {profile.linkedin_url && (
+                <a
+                  href={profile.linkedin_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] px-5 py-3 text-sm font-medium text-[var(--fg)] transition hover:border-[var(--accent)]"
+                >
+                  LinkedIn <ArrowUpRight className="h-4 w-4" />
+                </a>
               )}
             </div>
-          </form>
+          </div>
         </div>
       </section>
     </div>

@@ -29,3 +29,4 @@ apps/api/uploads/
 Thumbs.db
 .vscode/
 .idea/
+.neon

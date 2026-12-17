@@ -57,7 +57,7 @@ async def test_failover_skips_cooling_key(status):
     assert seen == ["Bearer first", "Bearer second", "Bearer second"]
 
 
-@pytest.mark.parametrize("status", [400, 402, 403])
+@pytest.mark.parametrize("status", [400])
 async def test_non_retryable_errors(status):
     seen = []
 
@@ -161,3 +161,41 @@ async def test_ordered_failover(success_at):
             assert not tokens
             assert await reply(router) == ""
             assert len(seen) == 5
+
+
+@pytest.mark.parametrize("status", [429, 402])
+async def test_daily_limit_rotates_and_cools_down_25h_to_nvidia(status):
+    seen = []
+
+    def handler(req):
+        seen.append((req.url.host, req.headers["authorization"]))
+        if req.url.host == "openrouter.ai":
+            return httpx.Response(status)
+        if req.headers["authorization"] == "Bearer nv-1":
+            return httpx.Response(status)
+        return httpx.Response(200, text=SUCCESS)
+
+    settings = Settings(
+        _env_file=None,
+        OPENROUTER_API_KEYS="or-1,or-2",
+        NVIDIA_API_KEYS="nv-1,nv-2",
+        AI_API_KEY="",
+    )
+    assert settings.AI_KEY_COOLDOWN_SECONDS == 25 * 3600
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        router = ChatRouter(settings, client)
+        tokens = [token async for token in router.stream("system", "test")]
+        assert "".join(t.text for t in tokens) == "hello"
+        assert tokens[0].provider == "nvidia"
+        # Next request skips cooled OpenRouter keys and cooled nv-1, going straight to nv-2
+        tokens2 = [token async for token in router.stream("system", "test")]
+        assert "".join(t.text for t in tokens2) == "hello"
+
+    assert seen == [
+        ("openrouter.ai", "Bearer or-1"),
+        ("openrouter.ai", "Bearer or-2"),
+        ("integrate.api.nvidia.com", "Bearer nv-1"),
+        ("integrate.api.nvidia.com", "Bearer nv-2"),
+        ("integrate.api.nvidia.com", "Bearer nv-2"),
+    ]

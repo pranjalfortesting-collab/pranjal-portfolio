@@ -47,7 +47,7 @@ export function PortfolioWorld({
   skills,
 }: PortfolioWorldProps) {
   const { theme } = useTheme();
-  const [mode, setMode] = useState<"2d" | "3d" | "classic">("2d");
+  const [mode, setMode] = useState<"2d" | "3d" | "classic">("3d");
   const [cameraMode, setCameraMode] = useState<"chase" | "top">("chase");
   const [collectedIds, setCollectedIds] = useState<number[]>([]);
   const [openZoneId, setOpenZoneId] = useState<ZoneId | null>(null);

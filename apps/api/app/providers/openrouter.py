@@ -14,7 +14,7 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 INTERRUPTED = "\n\n[Response interrupted. Please try again.]"
 
 
-def retry_seconds(value: str | None) -> float:
+def retry_seconds(value: str | None, default: float = 25 * 3600) -> float:
     if value and value.isdecimal():
         return max(1, int(value))
     if value:
@@ -22,17 +22,24 @@ def retry_seconds(value: str | None) -> float:
             return max(1, (parsedate_to_datetime(value) - datetime.now(UTC)).total_seconds())
         except (TypeError, ValueError, OverflowError):
             pass
-    return 60
+    return default
 
 
 class ChatProvider:
     def __init__(
-        self, client: httpx.AsyncClient, name: str, model: str, url: str, keys: list[SecretStr]
+        self,
+        client: httpx.AsyncClient,
+        name: str,
+        model: str,
+        url: str,
+        keys: list[SecretStr],
+        cooldown_seconds: float = 25 * 3600,
     ):
         self.client = client
         self.name = name
         self.model = model
         self.url = url
+        self.cooldown_seconds = cooldown_seconds
         self.pool = KeyPool(keys)
 
     async def stream(self, system: str, prompt: str) -> AsyncIterator[str]:
@@ -59,11 +66,14 @@ class ChatProvider:
                     "POST", self.url, headers=headers, json=body
                 ) as response:
                     status = response.status_code
-                    if status == 401:
-                        self.pool.pause(index, 300)
+                    if status in (401, 402, 403):
+                        self.pool.pause(index, self.cooldown_seconds)
                         continue
                     if status == 429:
-                        self.pool.pause(index, retry_seconds(response.headers.get("retry-after")))
+                        self.pool.pause(
+                            index,
+                            retry_seconds(response.headers.get("retry-after"), self.cooldown_seconds),
+                        )
                         continue
                     if status >= 500 or status == 408:
                         self.pool.pause(index, 10)
@@ -82,8 +92,8 @@ class ChatProvider:
                                 yield INTERRUPTED
                                 return
                             code = event["error"].get("code")
-                            if code in (401, 429):
-                                self.pool.pause(index, 300 if code == 401 else 60)
+                            if code in (401, 402, 403, 429):
+                                self.pool.pause(index, self.cooldown_seconds)
                             elif code not in (408, 500, 502, 503, 504):
                                 return
                             break
