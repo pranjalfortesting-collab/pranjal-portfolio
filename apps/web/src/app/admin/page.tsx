@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { FileText, Lock, RefreshCw, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { Activity, FileText, Lock, RefreshCw, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 
 export default function AdminPage() {
@@ -20,6 +20,8 @@ export default function AdminPage() {
   const [ragCategory, setRagCategory] = useState("about");
   const [ragContent, setRagContent] = useState("");
   const [ragSaving, setRagSaving] = useState(false);
+  const [aiTesting, setAiTesting] = useState(false);
+  const [aiTestReport, setAiTestReport] = useState<any>(null);
 
   useEffect(() => {
     const saved = window.sessionStorage.getItem("pranjal-admin-token");
@@ -151,6 +153,29 @@ export default function AdminPage() {
     }
   };
 
+  const testAiKeys = async () => {
+    if (!token) return;
+    setAiTesting(true);
+    setStatusMsg("");
+    try {
+      const res = await fetch(`${API_BASE}/admin/ai/test`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setAiTestReport(d);
+        setStatusMsg(
+          `AI Key Check: ${d.working_keys}/${d.total_keys} keys working.`
+        );
+      } else {
+        setStatusMsg("Failed to test AI keys.");
+      }
+    } finally {
+      setAiTesting(false);
+    }
+  };
+
   if (!token) {
     return (
       <div className="mx-auto max-w-md px-4 py-20">
@@ -255,6 +280,82 @@ export default function AdminPage() {
           </div>
         </div>
       )}
+
+      {/* AI API & Key Health Check */}
+      <section className="surface-card mt-8 rounded-2xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+              <Activity className="h-4 w-4 text-[var(--accent)]" />
+              AI API &amp; Key Health Check
+            </h2>
+            <p className="mt-1 text-xs text-[var(--fg-muted)]">
+              Tests every configured OpenRouter &amp; NVIDIA key with a tiny 5-token ping (keys stay masked).
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={aiTesting}
+            onClick={() => void testAiKeys()}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 font-mono text-xs font-medium text-[var(--accent-fg)] disabled:opacity-60"
+          >
+            <Activity className="h-3.5 w-3.5" />
+            {aiTesting ? "Testing APIs..." : "Test All AI Keys"}
+          </button>
+        </div>
+
+        {aiTestReport && (
+          <div className="mt-5 space-y-3">
+            <div className="flex flex-wrap gap-3 font-mono text-xs">
+              <span className="rounded-full bg-white/10 px-3 py-1">
+                Total: {aiTestReport.total_keys}
+              </span>
+              <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-emerald-300">
+                Working: {aiTestReport.working_keys}
+              </span>
+              <span className="rounded-full bg-rose-500/20 px-3 py-1 text-rose-300">
+                Failed: {aiTestReport.failed_keys}
+              </span>
+            </div>
+
+            {aiTestReport.results?.length > 0 ? (
+              <div className="space-y-2">
+                {aiTestReport.results.map((r: any) => (
+                  <div
+                    key={r.slot}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-xs"
+                  >
+                    <div>
+                      <span className="font-mono font-semibold uppercase text-[var(--accent)]">
+                        {r.provider}
+                      </span>{" "}
+                      <span className="font-mono text-[var(--fg-muted)]">
+                        ({r.key_hint}) · {r.model}
+                      </span>
+                      <div className="mt-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
+                        {r.detail} · {r.latency_ms} ms
+                      </div>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] ${
+                        r.ok
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : "bg-rose-500/20 text-rose-300"
+                      }`}
+                    >
+                      {r.ok ? "WORKING" : "FAILED"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--fg-muted)]">
+                No active OpenRouter or NVIDIA keys configured yet (only placeholders or empty).
+              </p>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* RAG Knowledge Upload Section */}
       <section className="surface-card mt-8 rounded-2xl p-6">

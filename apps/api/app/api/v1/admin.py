@@ -1,5 +1,7 @@
+import time
 from typing import Any, Dict, List
 
+import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -326,6 +328,98 @@ async def admin_delete_rag_document(
     await db.commit()
     chunk_count = await rebuild_knowledge_index(db)
     return {"status": "deleted", "chunk_count": chunk_count}
+
+
+@router.post("/ai/test")
+async def admin_test_ai_keys(
+    admin: Dict[str, Any] = Depends(require_admin),
+) -> Dict[str, Any]:
+    """Ping each configured OpenRouter / NVIDIA / fallback key with a tiny 5-token check."""
+    settings = get_settings()
+    targets: List[tuple[str, str, str, str]] = []
+
+    for key in settings.openrouter_keys:
+        targets.append((
+            "openrouter",
+            settings.OPENROUTER_MODEL,
+            "https://openrouter.ai/api/v1/chat/completions",
+            key.get_secret_value(),
+        ))
+    for key in settings.nvidia_keys:
+        targets.append((
+            "nvidia",
+            settings.NVIDIA_MODEL,
+            settings.NVIDIA_BASE_URL,
+            key.get_secret_value(),
+        ))
+    if not targets and settings.AI_API_KEY:
+        targets.append((
+            settings.AI_PROVIDER,
+            settings.AI_CHAT_MODEL,
+            settings.AI_BASE_URL.rstrip("/") + "/chat/completions",
+            settings.AI_API_KEY,
+        ))
+    for backup in settings.AI_FALLBACK_PROVIDERS:
+        url = str(backup.base_url).rstrip("/") + "/chat/completions"
+        for key in backup.keys:
+            targets.append((backup.name, backup.model, url, key.get_secret_value()))
+
+    results: List[Dict[str, Any]] = []
+    async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0)) as client:
+        for idx, (provider, model, url, raw_key) in enumerate(targets, start=1):
+            masked = f"****{raw_key[-4:]}" if len(raw_key) >= 4 else "****"
+            t0 = time.monotonic()
+            try:
+                resp = await client.post(
+                    url,
+                    headers={"Authorization": f"Bearer {raw_key}"},
+                    json={
+                        "model": model,
+                        "stream": False,
+                        "max_tokens": 5,
+                        "messages": [{"role": "user", "content": "Reply OK"}],
+                    },
+                )
+                latency_ms = int((time.monotonic() - t0) * 1000)
+                ok = resp.status_code == 200
+                detail = "OK" if ok else f"HTTP {resp.status_code}"
+                if not ok:
+                    try:
+                        err = resp.json().get("error", {})
+                        msg = err.get("message") if isinstance(err, dict) else str(err)
+                        if msg:
+                            detail = f"HTTP {resp.status_code}: {str(msg)[:120]}"
+                    except Exception:
+                        pass
+                results.append({
+                    "slot": idx,
+                    "provider": provider,
+                    "model": model,
+                    "key_hint": masked,
+                    "ok": ok,
+                    "status_code": resp.status_code,
+                    "latency_ms": latency_ms,
+                    "detail": detail,
+                })
+            except Exception as exc:
+                results.append({
+                    "slot": idx,
+                    "provider": provider,
+                    "model": model,
+                    "key_hint": masked,
+                    "ok": False,
+                    "status_code": 0,
+                    "latency_ms": int((time.monotonic() - t0) * 1000),
+                    "detail": type(exc).__name__,
+                })
+
+    working = sum(1 for r in results if r["ok"])
+    return {
+        "total_keys": len(results),
+        "working_keys": working,
+        "failed_keys": len(results) - working,
+        "results": results,
+    }
 
 
 @router.get("/inquiries", response_model=List[ContactOut])
