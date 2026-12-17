@@ -34,7 +34,8 @@ class ChatProvider:
         url: str,
         keys: list[SecretStr],
         cooldown_seconds: float = 25 * 3600,
-        max_tokens: int = 350,
+        max_tokens: int = 200,
+        pool: KeyPool | None = None,
     ):
         self.client = client
         self.name = name
@@ -42,7 +43,7 @@ class ChatProvider:
         self.url = url
         self.cooldown_seconds = cooldown_seconds
         self.max_tokens = max_tokens
-        self.pool = KeyPool(keys)
+        self.pool = pool or KeyPool(keys)
 
     async def stream(self, system: str, prompt: str) -> AsyncIterator[str]:
         """Retry only before the first token. An empty stream requests local fallback."""

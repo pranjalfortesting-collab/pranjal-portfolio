@@ -55,7 +55,8 @@ class Settings(BaseSettings):
     ADMIN_PASSWORD: str = "dev-admin-password-change-me"
 
     OPENROUTER_API_KEYS: SecretStr = SecretStr("")
-    OPENROUTER_MODEL: str = Field("openrouter/free", min_length=1, max_length=120)
+    OPENROUTER_MODEL: str = Field("liquid/lfm-3-1.7b:free", min_length=1, max_length=120)
+    OPENROUTER_MODELS: str = ""
 
     NVIDIA_API_KEYS: SecretStr = SecretStr("")
     NVIDIA_MODEL: str = Field("meta/llama-3.2-3b-instruct", min_length=1, max_length=120)
@@ -71,6 +72,13 @@ class Settings(BaseSettings):
             for key in secret.get_secret_value().split(",")
             if key.strip() and not key.strip().startswith("REPLACE_")
         ]
+
+    @property
+    def openrouter_models(self) -> list[str]:
+        models = [m.strip() for m in self.OPENROUTER_MODELS.split(",") if m.strip()]
+        if self.OPENROUTER_MODEL not in models:
+            models.insert(0, self.OPENROUTER_MODEL)
+        return models
 
     @property
     def openrouter_keys(self) -> list[SecretStr]:

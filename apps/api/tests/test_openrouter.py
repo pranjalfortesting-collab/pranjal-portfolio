@@ -147,8 +147,8 @@ async def test_ordered_failover(success_at):
         assert (
             seen
             == [
-                ("openrouter.ai", "Bearer one", "openrouter/free"),
-                ("openrouter.ai", "Bearer two", "openrouter/free"),
+                ("openrouter.ai", "Bearer one", "liquid/lfm-3-1.7b:free"),
+                ("openrouter.ai", "Bearer two", "liquid/lfm-3-1.7b:free"),
                 ("backup.example", "Bearer three", "other"),
                 ("backup.example", "Bearer four", "other"),
                 ("last.example", "Bearer five", "final"),

@@ -7,6 +7,7 @@ import httpx
 from pydantic import SecretStr
 
 from app.core.config import Settings
+from app.providers.key_pool import KeyPool
 from app.providers.openrouter import OPENROUTER_URL, ChatProvider
 
 
@@ -24,17 +25,20 @@ class ChatRouter:
         max_tokens = settings.AI_MAX_OUTPUT_TOKENS
 
         if keys := settings.openrouter_keys:
-            self.providers.append(
-                ChatProvider(
-                    client,
-                    "openrouter",
-                    settings.OPENROUTER_MODEL,
-                    OPENROUTER_URL,
-                    keys,
-                    cooldown_seconds=cooldown,
-                    max_tokens=max_tokens,
+            shared_or_pool = KeyPool(keys)
+            for model in settings.openrouter_models:
+                self.providers.append(
+                    ChatProvider(
+                        client,
+                        "openrouter",
+                        model,
+                        OPENROUTER_URL,
+                        keys,
+                        cooldown_seconds=cooldown,
+                        max_tokens=max_tokens,
+                        pool=shared_or_pool,
+                    )
                 )
-            )
         if nvidia_keys := settings.nvidia_keys:
             self.providers.append(
                 ChatProvider(
