@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Companion } from "@/components/three/Universe";
 import { Send, Sparkles, X, Maximize2 } from "lucide-react";
+import { FormattedMessage } from "@/components/ui/FormattedMessage";
 import { API_BASE } from "@/lib/api";
 
 interface Msg {
@@ -174,7 +175,7 @@ export function ChatbotWidget() {
                     : "mr-auto max-w-[92%] border border-[var(--border)] bg-[var(--bg)]/80"
                 }`}
               >
-                <div className="whitespace-pre-wrap">{m.content || "..."}</div>
+                <FormattedMessage content={m.content || "..."} />
                 {m.sources && m.sources.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1 border-t border-[var(--border)] pt-1.5">
                     {m.sources.map((s, sIdx) => (

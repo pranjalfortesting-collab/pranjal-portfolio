@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Send, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { FormattedMessage } from "@/components/ui/FormattedMessage";
 import { API_BASE } from "@/lib/api";
 
 interface ChatMsg {
@@ -154,7 +155,7 @@ export default function AskAiPage() {
               <div className="mb-1 font-mono text-[10px] uppercase text-[var(--fg-muted)]">
                 {m.role === "user" ? "You" : "Ask Pranjal"}
               </div>
-              <div className="whitespace-pre-wrap leading-relaxed">{m.content || "..."}</div>
+              <FormattedMessage content={m.content || "..."} />
               {m.sources && m.sources.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--border)] pt-2">
                   {m.sources.map((s, sIdx) => (
