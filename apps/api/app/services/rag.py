@@ -12,6 +12,7 @@ from app.models.portfolio import (
     BlogPost,
     Experience,
     KnowledgeChunk,
+    KnowledgeDocument,
     Profile,
     Project,
     ResumeDocument,
@@ -204,6 +205,22 @@ async def rebuild_knowledge_index(db: AsyncSession) -> int:
             res.title,
             res.content_text,
             {"category": "resume", "version": res.version, "verified": True},
+        ))
+
+    custom_docs = (
+        await db.execute(
+            select(KnowledgeDocument)
+            .where(KnowledgeDocument.is_active.is_(True))
+            .order_by(KnowledgeDocument.id.desc())
+        )
+    ).scalars().all()
+    for kdoc in custom_docs:
+        docs.append((
+            "custom",
+            f"doc-{kdoc.id}",
+            kdoc.title,
+            kdoc.content_text,
+            {"category": kdoc.category, "verified": True},
         ))
 
     settings = get_settings()

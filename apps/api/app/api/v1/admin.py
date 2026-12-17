@@ -21,6 +21,7 @@ from app.models.portfolio import (
     ContactInquiry,
     Experience,
     FeatureFlag,
+    KnowledgeDocument,
     Profile,
     Project,
     ResumeDocument,
@@ -254,6 +255,77 @@ async def admin_rebuild_rag(
     await _audit(db, admin["sub"], "rebuild_embeddings", "rag", str(count), client_ip(request))
     await db.commit()
     return {"status": "rebuilt", "chunk_count": count}
+
+
+@router.get("/rag/documents")
+async def admin_list_rag_documents(
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> List[Dict[str, Any]]:
+    rows = (
+        await db.execute(select(KnowledgeDocument).order_by(KnowledgeDocument.id.desc()))
+    ).scalars().all()
+    return [
+        {
+            "id": r.id,
+            "title": r.title,
+            "category": r.category,
+            "content_text": r.content_text,
+            "created_at": r.created_at,
+        }
+        for r in rows
+    ]
+
+
+@router.post("/rag/documents", status_code=status.HTTP_201_CREATED)
+async def admin_create_rag_document(
+    request: Request,
+    payload: Dict[str, Any],
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    title = str(payload.get("title", "")).strip()
+    category = str(payload.get("category", "about")).strip() or "about"
+    content_text = str(payload.get("content_text", "")).strip()
+    if not title or len(content_text) < 10:
+        raise HTTPException(
+            status_code=400,
+            detail="Title and content (at least 10 characters) are required.",
+        )
+    doc = KnowledgeDocument(
+        title=title[:200],
+        category=category[:80],
+        content_text=content_text,
+        is_active=True,
+    )
+    db.add(doc)
+    await db.flush()
+    await _audit(db, admin["sub"], "create_rag_doc", "rag", doc.title, client_ip(request))
+    await db.commit()
+    chunk_count = await rebuild_knowledge_index(db)
+    return {
+        "id": doc.id,
+        "title": doc.title,
+        "category": doc.category,
+        "chunk_count": chunk_count,
+    }
+
+
+@router.delete("/rag/documents/{doc_id}")
+async def admin_delete_rag_document(
+    doc_id: int,
+    request: Request,
+    admin: Dict[str, Any] = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    doc = await db.get(KnowledgeDocument, doc_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    await db.delete(doc)
+    await _audit(db, admin["sub"], "delete_rag_doc", "rag", str(doc_id), client_ip(request))
+    await db.commit()
+    chunk_count = await rebuild_knowledge_index(db)
+    return {"status": "deleted", "chunk_count": chunk_count}
 
 
 @router.get("/inquiries", response_model=List[ContactOut])

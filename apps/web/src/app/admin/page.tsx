@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import { FileText, Lock, RefreshCw, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { API_BASE } from "@/lib/api";
 
 export default function AdminPage() {
@@ -15,6 +15,11 @@ export default function AdminPage() {
   const [inquiries, setInquiries] = useState<any[]>([]);
   const [analytics, setAnalytics] = useState<any>(null);
   const [flags, setFlags] = useState<any[]>([]);
+  const [ragDocs, setRagDocs] = useState<any[]>([]);
+  const [ragTitle, setRagTitle] = useState("");
+  const [ragCategory, setRagCategory] = useState("about");
+  const [ragContent, setRagContent] = useState("");
+  const [ragSaving, setRagSaving] = useState(false);
 
   useEffect(() => {
     const saved = window.sessionStorage.getItem("pranjal-admin-token");
@@ -23,11 +28,12 @@ export default function AdminPage() {
 
   const loadDashboard = async (jwt: string) => {
     const headers = { Authorization: `Bearer ${jwt}` };
-    const [pRes, iRes, aRes, fRes] = await Promise.all([
+    const [pRes, iRes, aRes, fRes, rRes] = await Promise.all([
       fetch(`${API_BASE}/admin/projects`, { headers }),
       fetch(`${API_BASE}/admin/inquiries`, { headers }),
       fetch(`${API_BASE}/admin/analytics`, { headers }),
       fetch(`${API_BASE}/feature-flags`),
+      fetch(`${API_BASE}/admin/rag/documents`, { headers }),
     ]);
     if (pRes.status === 401) {
       window.sessionStorage.removeItem("pranjal-admin-token");
@@ -38,6 +44,7 @@ export default function AdminPage() {
     if (iRes.ok) setInquiries(await iRes.json());
     if (aRes.ok) setAnalytics(await aRes.json());
     if (fRes.ok) setFlags(await fRes.json());
+    if (rRes.ok) setRagDocs(await rRes.json());
   };
 
   useEffect(() => {
@@ -86,6 +93,62 @@ export default function AdminPage() {
       body: JSON.stringify({ enabled: !enabled }),
     });
     await loadDashboard(token);
+  };
+
+  const handleRagFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    if (!ragTitle.trim()) {
+      setRagTitle(file.name.replace(/\.[^.]+$/, ""));
+    }
+    setRagContent(text);
+  };
+
+  const saveRagDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setRagSaving(true);
+    setStatusMsg("");
+    try {
+      const res = await fetch(`${API_BASE}/admin/rag/documents`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: ragTitle,
+          category: ragCategory,
+          content_text: ragContent,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setStatusMsg(err.detail || "Failed to save RAG document.");
+        return;
+      }
+      const d = await res.json();
+      setRagTitle("");
+      setRagContent("");
+      setStatusMsg(`Saved "${d.title}" and rebuilt RAG index (${d.chunk_count} total chunks).`);
+      await loadDashboard(token);
+    } finally {
+      setRagSaving(false);
+    }
+  };
+
+  const deleteRagDocument = async (docId: number) => {
+    if (!token) return;
+    const res = await fetch(`${API_BASE}/admin/rag/documents/${docId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (res.ok) {
+      const d = await res.json();
+      setStatusMsg(`Deleted RAG document. Total chunks: ${d.chunk_count}.`);
+      await loadDashboard(token);
+    }
   };
 
   if (!token) {
@@ -192,6 +255,125 @@ export default function AdminPage() {
           </div>
         </div>
       )}
+
+      {/* RAG Knowledge Upload Section */}
+      <section className="surface-card mt-8 rounded-2xl p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+              <FileText className="h-4 w-4 text-[var(--accent)]" />
+              RAG Knowledge Base (About Me &amp; Notes)
+            </h2>
+            <p className="mt-1 text-xs text-[var(--fg-muted)]">
+              Upload a <code>.txt</code> / <code>.md</code> file or write details about yourself. Saving automatically re-indexes RAG for Ask AI.
+            </p>
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 py-1.5 font-mono text-xs hover:border-[var(--accent)]">
+            <Upload className="h-3.5 w-3.5 text-[var(--accent)]" />
+            Load .txt / .md file
+            <input
+              type="file"
+              accept=".txt,.md,text/plain,text/markdown"
+              onChange={(e) => void handleRagFile(e)}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        <form onSubmit={saveRagDocument} className="mt-5 grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label className="mb-1 block font-mono text-xs text-[var(--fg-muted)]" htmlFor="rag-title">
+                Document Title
+              </label>
+              <input
+                id="rag-title"
+                required
+                placeholder="e.g. Certifications, ERP Architecture, Interview Notes"
+                value={ragTitle}
+                onChange={(e) => setRagTitle(e.target.value)}
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block font-mono text-xs text-[var(--fg-muted)]" htmlFor="rag-cat">
+                Category
+              </label>
+              <select
+                id="rag-cat"
+                value={ragCategory}
+                onChange={(e) => setRagCategory(e.target.value)}
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+              >
+                <option value="about">About Me</option>
+                <option value="experience">Experience</option>
+                <option value="project">Project</option>
+                <option value="faq">FAQ</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block font-mono text-xs text-[var(--fg-muted)]" htmlFor="rag-content">
+              Information for Ask AI
+            </label>
+            <textarea
+              id="rag-content"
+              required
+              minLength={10}
+              rows={5}
+              placeholder="Write or paste facts about your background, achievements, projects, or anything you want Ask AI to answer..."
+              value={ragContent}
+              onChange={(e) => setRagContent(e.target.value)}
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              disabled={ragSaving}
+              className="cursor-pointer rounded-full bg-[var(--accent)] px-5 py-2 font-mono text-xs font-medium text-[var(--accent-fg)] disabled:opacity-60"
+            >
+              {ragSaving ? "Indexing..." : "Save & Index for RAG"}
+            </button>
+          </div>
+        </form>
+
+        <div className="mt-6 space-y-2">
+          <div className="font-mono text-xs text-[var(--fg-muted)]">
+            Uploaded Custom Documents ({ragDocs.length})
+          </div>
+          {ragDocs.length > 0 ? (
+            ragDocs.map((doc) => (
+              <div
+                key={doc.id}
+                className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="font-semibold">
+                    {doc.title}{" "}
+                    <span className="ml-1 rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent)]">
+                      {doc.category}
+                    </span>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-[var(--fg-muted)]">{doc.content_text}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void deleteRagDocument(doc.id)}
+                  aria-label={`Delete ${doc.title}`}
+                  className="shrink-0 cursor-pointer rounded-lg border border-rose-500/30 p-1.5 text-rose-400 hover:bg-rose-500/15"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))
+          ) : (
+            <p className="text-xs text-[var(--fg-muted)]">No custom RAG documents uploaded yet.</p>
+          )}
+        </div>
+      </section>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section className="surface-card rounded-2xl p-6">
