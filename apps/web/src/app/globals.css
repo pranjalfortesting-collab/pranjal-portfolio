@@ -452,3 +452,33 @@ a.surface-card .disk-stage {float:right;margin:8px 6px 24px 20px;width:98px}
 #contact button {border-radius:5px;font-family:var(--font-mono)}
 @media(max-width:1023px){.mail-scene {height:150px;scale:.72;align-items:end;margin-top:16px}}
 @media(prefers-reduced-motion:reduce){.letter {transform:none!important}}
+
+.driving-world {isolation:isolate;min-height:450px}
+.drive-hud button {touch-action:manipulation}
+.drive-pad {margin-bottom:60px}
+.drive-actions button {min-height:40px}
+.drive-hud .zone-inspector {z-index:42}
+@media(max-width:950px) {
+  .drive-bottom {flex-direction:column-reverse;align-items:start}
+  .drive-pad {margin-bottom:0}
+  .drive-bottom>div:first-child {max-width:calc(100% - 72px)}
+  .drive-bottom>div:first-child>div:last-child {display:none}
+  .drive-actions {max-width:200px;gap:4px}
+  .drive-actions button {padding:6px 9px;font-size:11px}
+  .drive-hud>div:first-child>div:first-child>div:first-child {padding:8px}
+  .drive-hud>div:first-child>div:first-child>div:first-child>div:first-child {display:none}
+  .zone-inspector {bottom:14px}
+}
+@media(max-width:620px) {
+  .drive-bottom {gap:8px}
+  .drive-bottom>div:first-child>div:first-child {gap:4px;padding:5px}
+  .drive-bottom>div:first-child button {padding:6px}
+  .drive-bottom>div:first-child>div:first-child>div {padding:0}
+  .drive-hud {padding:8px}
+  .drive-actions {width:172px}
+  .drive-actions svg {display:none}
+  .drive-hud>div:first-child {gap:4px}
+  .drive-hud>div:first-child>div:first-child {min-width:0}
+  .drive-hud>div:first-child>div:first-child button {padding:6px}
+  .drive-pad {width:100%;justify-content:space-between}
+}

@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
@@ -12,21 +12,19 @@ from app.models.portfolio import ChatFeedback, ChatMessage
 from app.schemas.portfolio import (
     ChatFeedbackCreate,
     ChatRequest,
-    RecruiterMatchRequest,
-    RecruiterMatchResponse,
     SemanticSearchRequest,
 )
-from app.services.ai_assistant import match_job_description, stream_ask_pranjal
+from app.services.ai_assistant import stream_ask_pranjal
 from app.services.rag import retrieve_chunks
 
-router = APIRouter(tags=["AI & Recruiter Workspace"])
+router = APIRouter(tags=["AI assistant"])
 
 
 @router.post("/ai/chat")
 async def ai_chat_stream(
     payload: ChatRequest,
     request: Request,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> StreamingResponse:
     settings = get_settings()
     rate_limiter.check(
@@ -35,6 +33,7 @@ async def ai_chat_stream(
         window_seconds=60,
     )
     generator = stream_ask_pranjal(
+        provider=request.app.state.chat_provider,
         db=db,
         message=payload.message,
         conversation_id=payload.conversation_id,
@@ -54,8 +53,8 @@ async def ai_chat_stream(
 @router.get("/ai/conversations/{conversation_id}")
 async def get_conversation(
     conversation_id: str,
-    db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, Any]:
     stmt = (
         select(ChatMessage)
         .where(ChatMessage.conversation_id == conversation_id)
@@ -82,8 +81,8 @@ async def get_conversation(
 @router.post("/ai/feedback", status_code=status.HTTP_201_CREATED)
 async def submit_feedback(
     payload: ChatFeedbackCreate,
-    db: AsyncSession = Depends(get_db),
-) -> Dict[str, str]:
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, str]:
     db.add(ChatFeedback(**payload.model_dump()))
     await db.commit()
     return {"status": "thank_you"}
@@ -93,8 +92,8 @@ async def submit_feedback(
 async def semantic_search(
     payload: SemanticSearchRequest,
     request: Request,
-    db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, Any]:
     rate_limiter.check(f"ai_search:{client_ip(request)}", limit=30, window_seconds=60)
     results = await retrieve_chunks(
         db=db,
@@ -103,18 +102,3 @@ async def semantic_search(
         top_k=payload.top_k,
     )
     return {"query": payload.query, "results": results}
-
-
-@router.post("/recruiter/match", response_model=RecruiterMatchResponse)
-async def recruiter_match(
-    payload: RecruiterMatchRequest,
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-) -> RecruiterMatchResponse:
-    rate_limiter.check(f"recruiter:{client_ip(request)}", limit=15, window_seconds=60)
-    result = await match_job_description(
-        db=db,
-        job_description=payload.job_description,
-        role_title=payload.role_title,
-    )
-    return RecruiterMatchResponse(**result)

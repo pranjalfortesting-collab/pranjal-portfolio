@@ -10,6 +10,9 @@ Monorepo for `pranjalshrivastava.in`, built with Next.js App Router, Three.js / 
 - `infra/`: Postgres `pgvector` init script
 
 ## Quick Start (Local)
+
+[FastAPI structure and OpenRouter key setup](apps/api/README.md)
+
 1. Copy `.env.example` to `.env` and adjust values if needed (works with zero paid AI keys).
 2. **Backend (`apps/api`)**:
    ```bash

@@ -1,4 +1,4 @@
-import { HomeClient } from "@/components/sections/HomeClient";
+import { PortfolioWorld } from "@/components/game/PortfolioWorld";
 import { getExperience, getProfile, getProjects, getSkills } from "@/lib/api";
 
 export default async function HomePage() {
@@ -10,7 +10,7 @@ export default async function HomePage() {
   ]);
 
   return (
-    <HomeClient
+    <PortfolioWorld
       profile={profile}
       projects={projects}
       experience={experience}

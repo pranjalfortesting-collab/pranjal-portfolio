@@ -43,7 +43,7 @@ async def health_check(db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
         "status": "ok",
         "service": settings.APP_NAME,
         "environment": settings.ENVIRONMENT,
-        "ai_mode": "llm_configured" if settings.AI_API_KEY else "deterministic_fallback",
+        "ai_mode": "llm_configured" if settings.openrouter_keys or settings.AI_API_KEY or settings.AI_FALLBACK_PROVIDERS else "deterministic_fallback",
     }
 
 

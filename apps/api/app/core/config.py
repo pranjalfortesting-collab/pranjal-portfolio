@@ -1,7 +1,28 @@
 from functools import lru_cache
-from typing import List
 
+from pydantic import BaseModel, Field, HttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class BackupProvider(BaseModel):
+    name: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,60}$")
+    base_url: HttpUrl
+    model: str = Field(min_length=1, max_length=120)
+    keys: list[SecretStr] = Field(min_length=1, repr=False)
+
+    @field_validator("base_url")
+    @classmethod
+    def validate_url(cls, url: HttpUrl) -> HttpUrl:
+        if url.scheme != "https" or url.username or url.password or url.query or url.fragment:
+            raise ValueError("Use an HTTPS API base URL without credentials, query or fragment")
+        return url
+
+    @field_validator("keys")
+    @classmethod
+    def validate_keys(cls, keys: list[SecretStr]) -> list[SecretStr]:
+        if any(not key.get_secret_value().strip() for key in keys):
+            raise ValueError("Backup keys cannot be blank")
+        return [SecretStr(key.get_secret_value().strip()) for key in keys]
 
 
 class Settings(BaseSettings):
@@ -9,6 +30,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     ENVIRONMENT: str = "development"
@@ -32,8 +54,17 @@ class Settings(BaseSettings):
     ADMIN_EMAIL: str = "admin@pranjalshrivastava.in"
     ADMIN_PASSWORD: str = "dev-admin-password-change-me"
 
+    OPENROUTER_API_KEYS: SecretStr = SecretStr("")
+    OPENROUTER_MODEL: str = Field("openrouter/free", min_length=1, max_length=120)
+
+    @property
+    def openrouter_keys(self) -> list[SecretStr]:
+        raw = self.OPENROUTER_API_KEYS.get_secret_value()
+        return [SecretStr(key.strip()) for key in raw.split(",") if key.strip()]
+
+    AI_FALLBACK_PROVIDERS: list[BackupProvider] = Field(default_factory=list, repr=False)
     AI_PROVIDER: str = "openai_compatible"
-    AI_API_KEY: str = ""
+    AI_API_KEY: str = Field("", repr=False)
     AI_BASE_URL: str = "https://api.openai.com/v1"
     AI_CHAT_MODEL: str = "gpt-4o-mini"
     AI_EMBEDDING_MODEL: str = "text-embedding-3-small"
@@ -45,7 +76,7 @@ class Settings(BaseSettings):
     CONTACT_EMAIL: str = "hello@pranjalshrivastava.in"
 
     @property
-    def cors_origins(self) -> List[str]:
+    def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
 
     @property

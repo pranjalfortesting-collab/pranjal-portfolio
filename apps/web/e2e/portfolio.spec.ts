@@ -8,6 +8,7 @@ test("portfolio core routes render cleanly without overflow or runtime errors", 
   page.on("pageerror", (err) => errors.push(page.url() + " " + err.message + " " + err.stack));
 
   await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("button", {name:"Classic View"}).click();
   await expect(page.locator("h1")).toContainText("Pranjal");
   await expect(page.locator("h1")).toContainText("Shrivastava");
   await expect(page.locator("#ai-exploration")).toContainText("Applied AI");
@@ -75,6 +76,7 @@ test("portfolio core routes render cleanly without overflow or runtime errors", 
 
 test("workflow deck and contact stationery respond to input", async ({ page }, testInfo) => {
   await page.goto("/", {waitUntil: "networkidle"});
+  await page.getByRole("button", {name:"Classic View"}).click();
   const workflow = page.locator("#workflow");
   await workflow.scrollIntoViewIfNeeded();
   const deck = workflow.locator(".workflow-deck");
@@ -105,6 +107,7 @@ test("the workspace, Buddy, project arcade and lab are interactive", async ({ pa
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/", {waitUntil:"networkidle"});
+  await page.getByRole("button", {name:"Classic View"}).click();
   const desk = page.locator("#desk");
   await desk.scrollIntoViewIfNeeded();
   await desk.getByRole("button",{name:"Switch desk lighting"}).click();
@@ -141,6 +144,7 @@ test("the workspace, Buddy, project arcade and lab are interactive", async ({ pa
 test("reduced motion preserves navigation, career text, and project list", async ({page}) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/",{waitUntil:"networkidle"});
+  await page.getByRole("button", {name:"Classic View"}).click();
   await expect(page.locator(".milestone-frame")).toBeHidden();
   const jobs = page.locator(".career-shot h3");
   await expect(jobs.nth(0)).toContainText("Netlink");
