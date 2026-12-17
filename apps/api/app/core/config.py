@@ -73,7 +73,7 @@ class Settings(BaseSettings):
 
     GITHUB_USERNAME: str = ""
     GITHUB_TOKEN: str = ""
-    CONTACT_EMAIL: str = "hello@pranjalshrivastava.in"
+    CONTACT_EMAIL: str = "pranjal.shrivastava.dev@gmail.com"
 
     @property
     def cors_origins(self) -> list[str]:

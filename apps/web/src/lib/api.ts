@@ -15,9 +15,9 @@ export const FALLBACK_PROFILE: Profile = {
   availability_note:
     "I'm always interested in connecting with engineers, teams, and organizations building meaningful technology.",
   years_experience: "Full-Cycle SDLC",
-  email: "contact@pranjalshrivastava.in",
+  email: "pranjal.shrivastava.dev@gmail.com",
   github_url: "",
-  linkedin_url: "",
+  linkedin_url: "https://www.linkedin.com/in/pranjal-shrivastava-683116256/",
   youtube_url: "",
   calendar_url: "",
   resume_url: `${API_BASE}/resume/download`,

@@ -54,7 +54,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                 years_experience="Full-Cycle SDLC",
                 email=settings.CONTACT_EMAIL,
                 github_url="",
-                linkedin_url="",
+                linkedin_url="https://www.linkedin.com/in/pranjal-shrivastava-683116256/",
                 youtube_url="",
                 calendar_url="",
                 resume_url="/api/v1/resume/download",

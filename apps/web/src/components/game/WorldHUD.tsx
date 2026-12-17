@@ -587,12 +587,31 @@ export function WorldHUD({
                   </p>
                   <div className="flex flex-wrap gap-2.5">
                     <a
-                      href={`mailto:${profile.email}`}
+                      href={`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(profile.email)}`}
+                      target="_blank"
+                      rel="noreferrer"
                       className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-sky-400"
                     >
                       <Mail className="h-4 w-4" />
-                      {profile.email}
+                      Compose in Gmail ({profile.email})
                     </a>
+                    <a
+                      href={`mailto:${profile.email}`}
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold hover:bg-white/20"
+                    >
+                      <Mail className="h-4 w-4" />
+                      Default Mail App
+                    </a>
+                    {profile.linkedin_url && (
+                      <a
+                        href={profile.linkedin_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-xl border border-blue-400/35 bg-blue-500/15 px-4 py-2.5 text-xs font-semibold text-blue-200 hover:bg-blue-500/25"
+                      >
+                        LinkedIn <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
                     <a
                       href={`${API_BASE}/resume/download`}
                       className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold hover:bg-white/20"
