@@ -66,7 +66,11 @@ class Settings(BaseSettings):
 
     @staticmethod
     def _split_keys(secret: SecretStr) -> list[SecretStr]:
-        return [SecretStr(key.strip()) for key in secret.get_secret_value().split(",") if key.strip()]
+        return [
+            SecretStr(key.strip())
+            for key in secret.get_secret_value().split(",")
+            if key.strip() and not key.strip().startswith("REPLACE_")
+        ]
 
     @property
     def openrouter_keys(self) -> list[SecretStr]:
