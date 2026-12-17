@@ -35,7 +35,7 @@ def detect_prompt_injection(text: str) -> bool:
     return any(re.search(pat, lowered) for pat in INJECTION_PATTERNS)
 
 
-def chunk_text(text: str, max_chars: int = 700, overlap: int = 100) -> List[str]:
+def chunk_text(text: str, max_chars: int = 450, overlap: int = 60) -> List[str]:
     cleaned = re.sub(r"\s+", " ", text).strip()
     if not cleaned:
         return []

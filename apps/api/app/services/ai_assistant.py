@@ -98,7 +98,7 @@ async def stream_ask_pranjal(
         yield sse_event("done", {"sources": [], "mode": "guardrail"})
         return
 
-    chunks = await retrieve_chunks(db, message, category_filter=category_filter, top_k=4)
+    chunks = await retrieve_chunks(db, message, category_filter=category_filter, top_k=2)
     sources = [
         {
             "title": c["title"],
