@@ -21,6 +21,7 @@ class ChatRouter:
     def __init__(self, settings: Settings, client: httpx.AsyncClient):
         self.providers: list[ChatProvider] = []
         cooldown = settings.AI_KEY_COOLDOWN_SECONDS
+        max_tokens = settings.AI_MAX_OUTPUT_TOKENS
 
         if keys := settings.openrouter_keys:
             self.providers.append(
@@ -31,6 +32,7 @@ class ChatRouter:
                     OPENROUTER_URL,
                     keys,
                     cooldown_seconds=cooldown,
+                    max_tokens=max_tokens,
                 )
             )
         if nvidia_keys := settings.nvidia_keys:
@@ -42,6 +44,7 @@ class ChatRouter:
                     settings.NVIDIA_BASE_URL,
                     nvidia_keys,
                     cooldown_seconds=cooldown,
+                    max_tokens=max_tokens,
                 )
             )
         if not self.providers and settings.AI_API_KEY:
@@ -53,6 +56,7 @@ class ChatRouter:
                     settings.AI_BASE_URL.rstrip("/") + "/chat/completions",
                     [SecretStr(settings.AI_API_KEY)],
                     cooldown_seconds=cooldown,
+                    max_tokens=max_tokens,
                 )
             )
 
@@ -66,6 +70,7 @@ class ChatRouter:
                     url,
                     backup.keys,
                     cooldown_seconds=cooldown,
+                    max_tokens=max_tokens,
                 )
             )
 

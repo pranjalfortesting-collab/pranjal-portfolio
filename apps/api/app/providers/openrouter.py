@@ -34,12 +34,14 @@ class ChatProvider:
         url: str,
         keys: list[SecretStr],
         cooldown_seconds: float = 25 * 3600,
+        max_tokens: int = 350,
     ):
         self.client = client
         self.name = name
         self.model = model
         self.url = url
         self.cooldown_seconds = cooldown_seconds
+        self.max_tokens = max_tokens
         self.pool = KeyPool(keys)
 
     async def stream(self, system: str, prompt: str) -> AsyncIterator[str]:
@@ -47,6 +49,7 @@ class ChatProvider:
         body = {
             "model": self.model,
             "stream": True,
+            "max_tokens": self.max_tokens,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": prompt},

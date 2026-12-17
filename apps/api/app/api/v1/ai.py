@@ -27,10 +27,16 @@ async def ai_chat_stream(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> StreamingResponse:
     settings = get_settings()
+    ip = client_ip(request)
     rate_limiter.check(
-        f"ai_chat:{client_ip(request)}",
+        f"ai_chat:{ip}",
         limit=settings.AI_RATE_LIMIT_PER_MINUTE,
         window_seconds=60,
+    )
+    rate_limiter.check(
+        f"ai_chat_daily:{ip}",
+        limit=settings.AI_RATE_LIMIT_PER_DAY,
+        window_seconds=86400,
     )
     generator = stream_ask_pranjal(
         provider=request.app.state.chat_provider,
