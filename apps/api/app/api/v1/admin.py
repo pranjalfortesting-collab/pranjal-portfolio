@@ -488,15 +488,15 @@ async def admin_analytics(
     route_durations: Dict[str, list[float]] = {}
     for ev in durations:
         if (
-            ev.route
+            ev.path
             and isinstance(ev.metadata_json, dict)
             and isinstance(ev.metadata_json.get("duration_seconds"), (int, float))
         ):
             val = float(ev.metadata_json["duration_seconds"])
             if 0 < val <= 3600:
-                route_durations.setdefault(ev.route, []).append(val)
+                route_durations.setdefault(ev.path, []).append(val)
 
-    route_counts = Counter(ev.route for ev in page_views if ev.route)
+    route_counts = Counter(ev.path for ev in page_views if ev.path)
     top_pages = [
         {
             "route": r,
@@ -517,7 +517,7 @@ async def admin_analytics(
 
     for ev in page_views:
         meta = ev.metadata_json if isinstance(ev.metadata_json, dict) else {}
-        src = str(meta.get("source") or meta.get("referrer") or "direct")
+        src = str(meta.get("source") or ev.referrer or meta.get("referrer") or "direct")
         source_counts[src] += 1
 
         country = str(meta.get("country") or "").strip()
@@ -528,13 +528,13 @@ async def admin_analytics(
         device_counts[str(meta.get("device") or "Unknown")] += 1
         browser_counts[str(meta.get("browser") or "Unknown")] += 1
 
-    # Map latest duration per (visitor_id, route) for recent visits display
+    # Map latest duration per (visitor_id, path) for recent visits display
     dur_lookup: Dict[tuple[str, str], float] = {}
     for ev in durations:
         meta = ev.metadata_json if isinstance(ev.metadata_json, dict) else {}
         vid = str(meta.get("visitor_id") or "")
-        if vid and ev.route and isinstance(meta.get("duration_seconds"), (int, float)):
-            dur_lookup.setdefault((vid, ev.route), float(meta["duration_seconds"]))
+        if vid and ev.path and isinstance(meta.get("duration_seconds"), (int, float)):
+            dur_lookup.setdefault((vid, ev.path), float(meta["duration_seconds"]))
 
     recent_visits = []
     for ev in page_views[:15]:
@@ -543,13 +543,13 @@ async def admin_analytics(
         country = str(meta.get("country") or "").strip()
         tz = str(meta.get("timezone") or "").strip()
         recent_visits.append({
-            "route": ev.route,
-            "source": str(meta.get("source") or meta.get("referrer") or "direct"),
+            "route": ev.path,
+            "source": str(meta.get("source") or ev.referrer or meta.get("referrer") or "direct"),
             "location": f"{country} · {tz}" if country and tz else country or tz or "Unknown",
             "device": str(meta.get("device") or "Desktop"),
             "browser": str(meta.get("browser") or "Other"),
             "os": str(meta.get("os") or "Other"),
-            "duration_seconds": round(dur_lookup.get((vid, ev.route or ""), 0.0), 1),
+            "duration_seconds": round(dur_lookup.get((vid, ev.path or ""), 0.0), 1),
             "created_at": ev.created_at,
         })
 

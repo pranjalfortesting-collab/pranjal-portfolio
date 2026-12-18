@@ -12,12 +12,14 @@ import type {
   RoverControlsInput,
   WorldTelemetry,
 } from "./WorldScene";
+import { WorldOptionsProvider } from "./WorldOptions";
+import { Windshield } from "./Windshield";
 import { MapDrive } from "./MapDrive";
 import { useDriving } from "./driving";
 import { WorldHUD } from "./WorldHUD";
 
 const WorldScene = dynamic(
-  () => import("./WorldScene").then((m) => m.WorldScene),
+  () => import("./WorldScene").then((m) => React.memo(m.WorldScene)),
   {
     ssr: false,
     loading: () => (
@@ -33,6 +35,13 @@ const WorldScene = dynamic(
   },
 );
 
+class SceneBoundary extends React.Component<{children:React.ReactNode; recover:()=>void}> {
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true};}
+  componentDidCatch(error:Error){console.error("3D scene failed",error);this.props.recover();}
+  render(){return this.state.failed?null:this.props.children;}
+}
+
 interface PortfolioWorldProps {
   profile: Profile;
   projects: Project[];
@@ -40,7 +49,11 @@ interface PortfolioWorldProps {
   skills: Skill[];
 }
 
-export function PortfolioWorld({
+export function PortfolioWorld(props: PortfolioWorldProps) {
+  return <WorldOptionsProvider><PortfolioWorldContent {...props}/></WorldOptionsProvider>;
+}
+
+function PortfolioWorldContent({
   profile,
   projects,
   experience,
@@ -116,6 +129,7 @@ export function PortfolioWorld({
   useEffect(() => {
     const gl = document.createElement("canvas").getContext("webgl2");
     setHas3D(!!gl);
+    if(!gl)setMode("2d");
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
     if (window.location.hash) setMode("classic");
     function hashChange() {
@@ -129,10 +143,10 @@ export function PortfolioWorld({
     setIsAutoTour(false);
     setOpenZoneId(null);
   };
-  const select = (id: ZoneId) => {
+  const select = useCallback((id: ZoneId) => {
     setIsAutoTour(false);
     goToStop(WORLD_ZONES.findIndex((zone) => zone.id === id));
-  };
+  },[goToStop]);
   const { advance, reset } = useDriving({
     controls: controlsRef,
     target: autopilotTargetRef,
@@ -143,6 +157,7 @@ export function PortfolioWorld({
     telemetry: setTelemetry,
     manual,
     enabled: mode !== "classic",
+    is3D:mode==="3d",
   });
   useEffect(() => {
     if (mode === "classic" && window.location.hash) {
@@ -177,6 +192,11 @@ export function PortfolioWorld({
       window.removeEventListener("hashchange", onHash);
     };
   }, [mode, goToStop]);
+
+  const advanceRef=useRef(advance);
+  React.useLayoutEffect(()=>{advanceRef.current=advance;});
+  const tick=useCallback((dt:number)=>advanceRef.current(dt),[]);
+  const recover=useCallback(()=>setMode("2d"),[]);
 
   if (mode === "classic") {
     return (
@@ -213,22 +233,26 @@ export function PortfolioWorld({
       {mode === "2d" ? (
         <MapDrive
           theme={theme}
-          advance={advance}
+          advance={tick}
           wide={cameraMode === "top"}
           collected={collectedIds}
           select={select}
         />
       ) : (
+        <SceneBoundary recover={recover}>
         <WorldScene
+          onContextLost={recover}
           theme={theme}
-          advance={advance}
+          advance={tick}
           cameraMode={cameraMode}
           activeZoneId={telemetry.activeZone?.id ?? null}
           collectedIds={collectedIds}
           onOpenZone={select}
         />
+        </SceneBoundary>
       )}
 
+      {mode === "3d" && <Windshield/>}
       <WorldHUD
         mode={mode}
         has3D={has3D}

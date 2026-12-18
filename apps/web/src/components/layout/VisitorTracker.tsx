@@ -82,7 +82,8 @@ export function VisitorTracker() {
         postEvent(
           {
             event_type: "page_duration",
-            route: activeRouteRef.current,
+            path: activeRouteRef.current,
+            referrer: "",
             metadata_json: {
               visitor_id: visitorId,
               duration_seconds: secs,
@@ -104,12 +105,14 @@ export function VisitorTracker() {
       const timezone =
         Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown";
 
+      const source = detectSource();
       postEvent({
         event_type: "page_view",
-        route: pathname,
+        path: pathname,
+        referrer: source,
         metadata_json: {
           visitor_id: visitorId,
-          source: detectSource(),
+          source,
           timezone,
           device: detectDevice(),
           screen: `${window.screen.width}x${window.screen.height}`,

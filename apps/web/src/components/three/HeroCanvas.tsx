@@ -22,7 +22,7 @@ function render(c:CanvasRenderingContext2D, t:number, progress:number, x:number,
     c.setTransform(scale*(h[0]-u),scale*(h[1]-v),scale*(w[0]-u),scale*(w[1]-v),
       320+scale*(u-320),310+progress*15+scale*(v-320));
   };
-  function rect(a:number,b:number,w:number,h:number,color:string,r=0,line=0){
+  function rect(a:number,b:number,w:number,h:number,color:string | CanvasGradient,r=0,line=0){
     c.beginPath();c.roundRect(a,b,w,h,r);c.fillStyle=color;c.fill();
     if(line){c.strokeStyle=ink;c.lineWidth=line;c.stroke()}
   }
@@ -32,11 +32,32 @@ function render(c:CanvasRenderingContext2D, t:number, progress:number, x:number,
   function box(a:number,b:number,d:number,w:number,h:number,depth:number,front=shell,edge=side,lid=top,line=3){
     face([a,b,d+depth],"top");rect(0,0,w,depth,lid,2,line);
     face([a+w,b,d],"right");rect(0,0,depth,h,edge,2,line);
+    if(w>100){
+      const shade=c.createLinearGradient(0,0,depth,h);
+      shade.addColorStop(0,"#36244244");shade.addColorStop(1,"#ffe7bb44");
+      rect(2,2,depth-4,h-4,shade,2);
+    }
     face([a,b,d],"front");rect(0,0,w,h,front,2,line);
+    if(w>100){
+      const finish=c.createLinearGradient(0,0,w*.28,h);
+      finish.addColorStop(0,"#fffff78c");
+      finish.addColorStop(.45,"#fff4db11");
+      finish.addColorStop(1,"#53344329");
+      rect(2,2,w-4,h-4,finish,2);
+      rect(4,3,w-8,2,"#fffdf1cc",1);
+      rect(4,h-5,w-8,3,"#44375233",1);
+    }
   }
   c.resetTransform();c.clearRect(0,0,640,640);
   face([-190,178,167],"top");
-  rect(0,0,400,312,"#20190822",48);
+  c.save();
+  for(const [u,v,rx,ry] of [[192,150,245,181],[160,415,226,98]]){
+    c.save();c.translate(u,v);c.scale(rx,ry);
+    const shadow=c.createRadialGradient(0,0,0,0,0,1);
+    shadow.addColorStop(0,"#24172e70");shadow.addColorStop(.62,"#24172e42");
+    shadow.addColorStop(1,"#24172e00");c.fillStyle=shadow;c.fillRect(-1,-1,2,2);c.restore();
+  }
+  c.restore();
   c.beginPath();c.moveTo(300,75);c.bezierCurveTo(590,-40,485,260,536,307);
   c.bezierCurveTo(593,456,371,441,356,381);c.strokeStyle=ink;c.lineWidth=8;c.stroke();
   const gap=progress*84;
@@ -54,7 +75,13 @@ function render(c:CanvasRenderingContext2D, t:number, progress:number, x:number,
     if(gap<7)return;
     face([-149,level,126],"top");
     rect(0,0,298,220,"#256354",4,2);
-    for(let j=0;j<14;j++)rect(10+j*20,4,3,210,"#b9ad63");
+    for(let j=0;j<14;j++){
+      const u=10+j*20, bend=35+(j%4)*14;
+      c.beginPath();c.moveTo(u,6);c.lineTo(u,bend);c.lineTo(u+10,bend+10);c.lineTo(u+10,207);
+      c.lineWidth=2;c.strokeStyle="#d4b776";c.stroke();
+      rect(u-3,4,7,7,"#ffe9a8",4);
+      rect(u+7,90+(t*44+j*23)%105,6,10,"#8effca",3);
+    }
     for(let j=0;j<5;j++)box(-135+j*55,level-7,-94,40,7,65,ink,ink,"#393a3d",1);
   }
   board(19-gap*.34);
@@ -70,7 +97,9 @@ function render(c:CanvasRenderingContext2D, t:number, progress:number, x:number,
   c.lineWidth=7;c.strokeStyle=ink;c.stroke();
   c.lineWidth=2;c.strokeStyle=top;c.stroke();
   rect(-10,-13,27,32,side,6,3);
+  c.shadowBlur=16;c.shadowColor=cheer<1?"#ff5282":"#ff7037";
   rect(tip-15,-94,30,30,cheer<1?"#ff5282":"#ff7037",15,3);
+  c.shadowBlur=0;
   rect(tip-7,-88,8,7,top,4);
   c.restore();
   for(let j=0;j<16;j++)rect(49+j*10,24,5,83,"#413d37",2);
@@ -84,6 +113,13 @@ function render(c:CanvasRenderingContext2D, t:number, progress:number, x:number,
   c.save();c.clip();
   const glow=c.createRadialGradient(150,110,5,150,110,150);
   glow.addColorStop(0,"#27534b");glow.addColorStop(1,"#08171a");c.fillStyle=glow;c.fillRect(25,25,250,181);
+  // Curved glass catches a soft reflection as the viewer moves.
+  const shine=c.createLinearGradient(40+x*48,20,114+x*48,179);
+  shine.addColorStop(0,"#deffff47");shine.addColorStop(.34,"#a5fff913");
+  shine.addColorStop(.35,"#a5fff900");shine.addColorStop(1,"#00081122");
+  rect(25,25,250,181,shine,26);
+  c.beginPath();c.moveTo(37,76);c.quadraticCurveTo(33,32,68,34);
+  c.lineWidth=3;c.strokeStyle="#e5fffd88";c.stroke();
   const green="#a4ffab";
   c.shadowBlur=12;c.shadowColor="#60ff86";
   function heart(a:number,b:number,size:number){

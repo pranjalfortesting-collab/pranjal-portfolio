@@ -25,7 +25,7 @@ export function ChatbotWidget() {
 
   useEffect(() => {
     try {
-      if (!localStorage.getItem("ai_welcomed")) {
+      if (!document.querySelector(".driving-world") && !localStorage.getItem("ai_welcomed")) {
         setOpen(true);
         localStorage.setItem("ai_welcomed", "1");
       }

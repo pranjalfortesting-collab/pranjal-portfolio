@@ -1,0 +1,4 @@
+Poly Haven CC0 textures, 1K JPG, diffuse / OpenGL normal / roughness
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/grass_path_2
+https://polyhaven.com/a/concrete_wall_004

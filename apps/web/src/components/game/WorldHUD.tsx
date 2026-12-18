@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { DrivingSettings } from "./WorldOptions";
 import Link from "next/link";
 import {
   ArrowUp,
@@ -125,6 +126,7 @@ export function WorldHUD({
             </div>
           </div>
 
+          {mode==="3d" && !openZone && <DrivingSettings/>}
           {/* Active Zone Prompt */}
           {activeZone && !openZone && (
             <button
@@ -396,7 +398,7 @@ export function WorldHUD({
           </div>
           <button
             type="button"
-            onPointerDown={() => setDrive({ boost: true, forward: 1 })}
+            onPointerCancel={() => setDrive({boost:false,forward:0})} onPointerDown={() => setDrive({ boost: true, forward: 1 })}
             onPointerUp={() => setDrive({ boost: false, forward: 0 })}
             onPointerLeave={() => setDrive({ boost: false, forward: 0 })}
             className="flex h-14 w-14 cursor-pointer flex-col items-center justify-center rounded-2xl border border-pink-400/40 bg-slate-950/90 text-[10px] font-bold text-pink-200 backdrop-blur-md active:bg-pink-500"
@@ -697,7 +699,7 @@ export function WorldHUD({
               </li>
               <li className="rounded-xl border border-white/10 bg-white/5 p-3">
                 <strong className="text-sky-300">2. 2D Drive &amp; Keyboard:</strong>{" "}
-                Use <strong>WASD / Arrow keys</strong> + <strong>Space (Boost)</strong>, or the
+                Use <strong>WASD / Arrow keys</strong> + <strong>Space or Shift (Boost), F (Drift)</strong>, or the
                 on-screen <strong>2D D-Pad</strong> in the bottom-right.
               </li>
               <li className="rounded-xl border border-white/10 bg-white/5 p-3">

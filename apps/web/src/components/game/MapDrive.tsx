@@ -301,8 +301,10 @@ export function MapDrive(props: Props) {
   });
   const night = props.theme === "dark";
   useEffect(() => {
-    const canvas = ref.current!,
-      c = canvas.getContext("2d")!;
+    const element = ref.current;
+    const context = element?.getContext("2d");
+    if(!element || !context)return;
+    const canvas=element, c=context;
     const map = landscape(night);
     let frame = 0,
       last = performance.now();

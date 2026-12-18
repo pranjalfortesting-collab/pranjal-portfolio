@@ -1,16 +1,24 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef } from "react";
+import { Surface } from "./Surface";
+import { Canopy, useBranches } from "./Canopy";
+import { Exhibits } from "./Exhibits";
+import { Cockpit } from "./Cockpit";
+import { NatureDetails } from "./NatureDetails";
+import CityEdge from "./CityEdge";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Environment,
   Float,
   Lightformer,
   RoundedBox,
-  Sparkles,
   Stars,
 } from "@react-three/drei";
-import { Coupe } from "./Coupe";
+import { Fleet } from "./Fleet";
+import { useWorldOptions } from "./WorldOptions";
+import { TrafficRoad, StreetLife, Weather, ViewExtras } from "./WorldLife";
+import { WorldAudio } from "./WorldAudio";
 import type { Vehicle } from "./driving";
 import * as THREE from "three";
 import {
@@ -22,8 +30,7 @@ import {
   type ZoneId,
 } from "./worldConfig";
 import {
-  createGroundTexture,
-  createRoadTexture,
+
   createStoneTexture,
 } from "./worldTextures";
 
@@ -48,6 +55,7 @@ export interface AutopilotTarget {
 }
 
 interface WorldSceneProps {
+  onContextLost:()=>void;
   theme: "dark" | "light";
   cameraMode: "chase" | "top";
   advance: (delta: number) => Vehicle;
@@ -58,19 +66,16 @@ interface WorldSceneProps {
 
 function GroundAndRoads({ theme }: { theme: "dark" | "light" }) {
   const isDark = theme === "dark";
-  const groundTex = useMemo(() => createGroundTexture(isDark), [isDark]);
-  const roadTex = useMemo(() => createRoadTexture(), []);
-
   const roadSegments = useMemo(
     () => [
       {
         pos: [0, 0.025, 0] as [number, number, number],
-        size: [4.6, 0.05, 56] as [number, number, number],
+        size: [4.6, 0.05, 61] as [number, number, number],
         rot: 0,
       },
       {
-        pos: [0, 0.027, 0] as [number, number, number],
-        size: [4.6, 0.05, 56] as [number, number, number],
+        pos: [0, 0.025, 0] as [number, number, number],
+        size: [4.6, 0.05, 61] as [number, number, number],
         rot: Math.PI / 2,
       },
       {
@@ -117,32 +122,27 @@ function GroundAndRoads({ theme }: { theme: "dark" | "light" }) {
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[140, 140]} />
-        <meshStandardMaterial
-          map={groundTex.map}
-          bumpMap={groundTex.bumpMap}
-          bumpScale={0.18}
-          roughness={0.85}
-          metalness={0.12}
-        />
+        <Surface name="grass_path_2" u={29} v={29} color="#d2d2bd" />
       </mesh>
-
-      {roadSegments.map((seg, idx) => (
-        <mesh
-          key={idx}
-          position={seg.pos}
-          rotation={[0, seg.rot, 0]}
-          receiveShadow
-        >
-          <boxGeometry args={seg.size} />
-          <meshStandardMaterial
-            map={roadTex.map}
-            bumpMap={roadTex.bumpMap}
-            bumpScale={0.08}
-            roughness={0.62}
-            metalness={0.22}
-          />
-        </mesh>
-      ))}
+      {roadSegments.map((seg, idx) => {
+        const [width,height,length] = seg.size;
+        return <group key={idx} position={seg.pos} rotation={[0,seg.rot,0]}>
+          <mesh receiveShadow>
+            <boxGeometry args={seg.size} />
+            <Surface name="asphalt_02" u={1} v={length/width} color="#bcbcc0" />
+          </mesh>
+          {[-1,1].map(side=><mesh key={side} position={[side*(width/2-.19),height/2+.002,0]}
+            rotation={[-Math.PI/2,0,0]} receiveShadow>
+            <planeGeometry args={[.075,length-.3]}/>
+            <meshStandardMaterial color="#f5ecd5" transparent opacity={.68} roughness={.88} depthWrite={false}/>
+          </mesh>)}
+          {idx<2 && [-24,-20,-16,-12,-8,8,12,16,20,24].map(z=>
+            <mesh key={z} position={[0,height/2+.003,z]} rotation={[-Math.PI/2,0,0]} receiveShadow>
+              <planeGeometry args={[.095,1.85]}/>
+              <meshStandardMaterial color="#efcf88" roughness={.9}/>
+            </mesh>)}
+        </group>;
+      })}
 
       {/* Roadway streetlights */}
       {lamps.map(([lx, lz], i) => (
@@ -155,35 +155,29 @@ function GroundAndRoads({ theme }: { theme: "dark" | "light" }) {
               roughness={0.3}
             />
           </mesh>
-          <mesh position={[0, 3.65, 0]}>
-            <sphereGeometry args={[0.22, 16, 16]} />
-            <meshStandardMaterial
-              color="#e0f2fe"
-              emissive="#7dd3fc"
-              emissiveIntensity={2.2}
-            />
-          </mesh>
+          <group position={[0,3.6,0]} rotation={[0,Math.atan2(lz,lx),0]}>
+            <mesh position={[0,0,0]}>
+              <boxGeometry args={[.76,.14,.34]}/>
+              <meshStandardMaterial color="#384147" metalness={.6}/>
+            </mesh>
+            <mesh position={[0,-.075,0]}>
+              <boxGeometry args={[.66,.035,.28]}/>
+              <meshStandardMaterial color="#fff1d8" emissive="#ffce87" emissiveIntensity={isDark?3:0}/>
+            </mesh>
+          </group>
         </group>
       ))}
 
-      {/* World perimeter energy barrier */}
+      {/* Concrete perimeter */}
       {[
-        [0, 0.45, -WORLD_BOUNDS, WORLD_BOUNDS * 2, 0.35, 0.35],
-        [0, 0.45, WORLD_BOUNDS, WORLD_BOUNDS * 2, 0.35, 0.35],
-        [-WORLD_BOUNDS, 0.45, 0, 0.35, 0.35, WORLD_BOUNDS * 2],
-        [WORLD_BOUNDS, 0.45, 0, 0.35, 0.35, WORLD_BOUNDS * 2],
+        [0, 0.175, -WORLD_BOUNDS, WORLD_BOUNDS * 2, 0.35, 0.35],
+        [0, 0.175, WORLD_BOUNDS, WORLD_BOUNDS * 2, 0.35, 0.35],
+        [-WORLD_BOUNDS, 0.175, 0, 0.35, 0.35, WORLD_BOUNDS * 2],
+        [WORLD_BOUNDS, 0.175, 0, 0.35, 0.35, WORLD_BOUNDS * 2],
       ].map(([x, y, z, w, h, d], idx) => (
         <mesh key={idx} position={[x, y, z]}>
           <boxGeometry args={[w, h, d]} />
-          <meshStandardMaterial
-            color="#38bdf8"
-            emissive="#0ea5e9"
-            emissiveIntensity={0.85}
-            metalness={0.7}
-            roughness={0.2}
-            transparent
-            opacity={0.55}
-          />
+          <Surface name="concrete_wall_004" u={idx<2?24:1} v={1} />
         </mesh>
       ))}
     </group>
@@ -445,6 +439,46 @@ function ZoneSign({
   );
 }
 
+function Horizon({ night }: { night: boolean }) {
+  return (
+    <mesh frustumCulled={false} renderOrder={-100}>
+      <sphereGeometry args={[120, 32, 20]} />
+      <shaderMaterial
+        side={THREE.BackSide}
+        depthWrite={false}
+        uniforms={{ night: { value: night ? 1 : 0 } }}
+        vertexShader={`
+          varying vec3 direction;
+          void main() {
+            direction = position;
+            gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+          }
+        `}
+        fragmentShader={`
+          varying vec3 direction;
+          uniform float night;
+          void main() {
+            vec3 ray = normalize(direction);
+            float height = max(ray.y, 0.0);
+            vec3 horizon = mix(vec3(.91,.77,.62), vec3(.053,.062,.17), night);
+            vec3 zenith = mix(vec3(.055,.31,.70), vec3(.001,.003,.017), night);
+            vec3 sky = mix(horizon, zenith, 1.0-exp(-height*3.8));
+            vec3 source = normalize(vec3(.74,.32,.55));
+            float d = length(ray-source);
+            vec3 glow = mix(vec3(1.,.58,.22), vec3(.28,.55,1.), night);
+            sky += glow * (.32*exp(-6.*d)+.55*exp(-26.*d));
+            sky += mix(vec3(3.,2.6,1.8),vec3(.8,.94,1.),night)
+                 * (1.-smoothstep(.039,.042,d));
+            gl_FragColor = vec4(sky, 1.);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `}
+      />
+    </mesh>
+  );
+}
+
 function Skyline({ night }: { night: boolean }) {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -473,8 +507,8 @@ function Skyline({ night }: { night: boolean }) {
     <group>
       {Array.from({ length: 44 }, (_, i) => {
         const angle = (i * Math.PI) / 22,
-          r = 48 + (i % 4) * 2,
-          h = 5 + ((i * 7) % 15);
+          r = 78 + (i % 4) * 2,
+          h = 14 + ((i * 7) % 22);
         return (
           <mesh
             key={i}
@@ -491,16 +525,18 @@ function Skyline({ night }: { night: boolean }) {
 }
 
 function SceneryTrees() {
+  const {options}=useWorldOptions();
+  const branches = useBranches();
   const trees = useMemo(
     () => [
-      [-30, -28],
+      [-35, -28],
       [-28, -8],
-      [-32, 10],
-      [-29, 28],
-      [30, -28],
+      [-35, 10],
+      [-35, 28],
+      [35, -28],
       [28, -8],
-      [32, 10],
-      [29, 28],
+      [35, 10],
+      [35, 28],
       [-8, -12],
       [8, -12],
       [-9, 12],
@@ -509,43 +545,23 @@ function SceneryTrees() {
       [16, -6],
       [-16, 6],
       [16, 6],
-      [-12, -30],
-      [12, -30],
-      [-14, 30],
-      [14, 30],
+      [-12, -26],
+      [12, -26],
+      [-14, 26],
+      [14, 26],
     ],
     [],
   );
 
   return (
     <group>
-      {trees.map(([x, z], i) => (
-        <group key={i} position={[x, 0, z]} userData={{ sightRadius: 1.35 }}>
+      {trees.slice(0,options.quality==="high"?20:options.quality==="low"?6:12).map(([x, z], i) => (
+        <group key={i} position={[x, 0, z]} scale={.84+(i%5)*.09} userData={{ sightRadius: 1.8 }}>
           <mesh position={[0, 0.85, 0]} castShadow>
             <cylinderGeometry args={[0.18, 0.32, 1.7, 10]} />
             <meshStandardMaterial color="#4a3728" roughness={0.9} />
           </mesh>
-          <mesh position={[0, 2.0, 0]} castShadow>
-            <coneGeometry args={[1.35, 1.7, 10]} />
-            <meshStandardMaterial
-              color={i % 2 === 0 ? "#15803d" : "#0f766e"}
-              roughness={0.78}
-            />
-          </mesh>
-          <mesh position={[0, 2.9, 0]} castShadow>
-            <coneGeometry args={[1.05, 1.5, 10]} />
-            <meshStandardMaterial
-              color={i % 2 === 0 ? "#16a34a" : "#14b8a6"}
-              roughness={0.72}
-            />
-          </mesh>
-          <mesh position={[0, 3.65, 0]} castShadow>
-            <coneGeometry args={[0.68, 1.2, 10]} />
-            <meshStandardMaterial
-              color={i % 2 === 0 ? "#22c55e" : "#2dd4bf"}
-              roughness={0.68}
-            />
-          </mesh>
+          <Canopy map={branches} index={i}/>
         </group>
       ))}
     </group>
@@ -557,9 +573,18 @@ function GameLoop({
   advance,
   collectedIds,
 }: Pick<WorldSceneProps, "cameraMode" | "advance" | "collectedIds">) {
+  const {options,motion} = useWorldOptions();
   const roverRef = useRef<THREE.Group>(null);
   const crateRefs = useRef<(THREE.Mesh | null)[]>([]);
   const { camera, scene } = useThree();
+  const occluders=useRef<THREE.Object3D[]>([]);
+  React.useLayoutEffect(()=>{
+    const items:THREE.Object3D[]=[];
+    scene.traverse(o=>{if(o.userData.sightRadius)items.push(o);});
+    occluders.current=items;
+  },[scene,options.quality]);
+  const camPos=useMemo(()=>new THREE.Vector3(),[]);
+  const aim=useMemo(()=>new THREE.Vector3(),[]);
   const point = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, rawDelta) => {
     const dt = Math.min(0.08, rawDelta);
@@ -577,8 +602,10 @@ function GameLoop({
         if (part.name === "steering") part.rotation.y = s.steer;
         if (part.name === "wheel") part.rotation.x = s.spin;
         if (part.name === "suspension") {
-          part.rotation.z = -s.steer * s.speed * 0.009;
-          part.rotation.x = s.braking ? 0.025 : s.boost ? -0.02 : 0;
+          part.rotation.z = THREE.MathUtils.damp(part.rotation.z, -s.steer * s.speed * 0.009, 9, dt);
+          const pitch = s.braking ? .036 * Math.min(1, Math.abs(s.speed)/3) : s.boost ? -.024 : 0;
+          part.rotation.x = THREE.MathUtils.damp(part.rotation.x, pitch, 11, dt);
+          part.position.y = Math.sin(s.spin * .62) * Math.min(.009, Math.abs(s.speed)*.001);
         }
         if (part instanceof THREE.Mesh && part.material.name === "brake")
           part.material.emissiveIntensity = s.braking ? 5 : 1.3;
@@ -591,30 +618,41 @@ function GameLoop({
         mesh.rotation.y = c.angle;
       }
     });
+    if(options.view === "photo") return;
     // Camera follow
     const orbit = s.rot + 0.48 * Math.max(0, 1 - Math.abs(s.speed) / 7);
     const desiredCamPos =
       cameraMode === "top"
-        ? new THREE.Vector3(s.x, 32, s.z + 12)
-        : new THREE.Vector3(
+        ? camPos.set(s.x, 32, s.z + 12)
+        : camPos.set(
             s.x - Math.sin(orbit) * 8.3,
             4.2,
             s.z - Math.cos(orbit) * 8.3,
           );
-    const lookTarget = new THREE.Vector3(
+    const lookTarget = aim.set(
       s.x + Math.sin(s.rot) * 1.35,
       1.1,
       s.z + Math.cos(s.rot) * 1.35,
     );
 
-    camera.position.lerp(desiredCamPos, 1 - Math.pow(0.008, dt));
+    if(options.view==="cockpit"||options.view==="hood"){
+      const cockpit=options.view==="cockpit";
+      const height=cockpit?(options.car==="suv"||options.car==="pickup"?1.53:1.29):.96;
+      const forward=cockpit?.65:1.62;
+      desiredCamPos.set(s.x+Math.sin(s.rot)*forward,height,s.z+Math.cos(s.rot)*forward);
+      lookTarget.set(s.x+Math.sin(s.rot)*20,height-.14,s.z+Math.cos(s.rot)*20);
+      camera.position.copy(desiredCamPos);
+    } else {
+      desiredCamPos.y+=Math.sin(s.spin*2)*motion.current.impact*.18;
+      camera.position.lerp(desiredCamPos, 1 - Math.pow(0.008, dt));
+    }
     camera.lookAt(lookTarget);
 
     // Hide only props between the lens and the coupe, including during turns.
     const dx = camera.position.x - s.x;
     const dz = camera.position.z - s.z;
     const d2 = Math.max(0.001, dx * dx + dz * dz);
-    scene.traverse((object) => {
+    occluders.current.forEach((object) => {
       const radius = object.userData.sightRadius;
       if (!radius) return;
       object.getWorldPosition(point);
@@ -632,7 +670,7 @@ function GameLoop({
   return (
     <>
       <group ref={roverRef}>
-        <Coupe />
+        <Fleet kind={options.car}/>
       </group>
       {/* Bumpable physics crates */}
       {INITIAL_CRATES.map((crate, i) => (
@@ -683,6 +721,7 @@ function GameLoop({
 }
 
 export function WorldScene({
+  onContextLost,
   theme,
   cameraMode,
   advance,
@@ -690,22 +729,34 @@ export function WorldScene({
   collectedIds,
   onOpenZone,
 }: WorldSceneProps) {
-  const isDark = theme === "dark";
+  const {options}=useWorldOptions();
+  const [hour,setHour]=React.useState(theme==="dark"?22:15);
+  React.useEffect(()=>{
+    if(options.time!=="cycle")return;
+    const timer=window.setInterval(()=>setHour(h=>(h+.04)%24),1000);
+    return ()=>window.clearInterval(timer);
+  },[options.time]);
+  const isDark=options.time==="night" || options.time==="theme"&&theme==="dark" || options.time==="cycle"&&(hour<6||hour>18);
+  const sunAngle=(hour-6)/12*Math.PI;
   const stoneTex = useMemo(() => createStoneTexture(), []);
   return (
+    <>
+    <WorldAudio/>
     <Canvas
-      shadows
-      dpr={[1, 1.5]}
+      onCreated={({gl})=>gl.domElement?.addEventListener("webglcontextlost",onContextLost,{once:true})}
+      shadows={options.quality==="high"}
+      dpr={options.quality==="high"?[1,1.5]:.85}
       gl={{
-        antialias: true,
+        antialias: options.quality==="high",
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.15,
+        toneMappingExposure: 1.02,
       }}
       camera={{ position: [0, 7, 14], fov: 50, near: 0.1, far: 180 }}
       className="h-full w-full"
     >
       <color attach="background" args={[isDark ? "#040814" : "#a0d4f7"]} />
-      <fog attach="fog" args={[isDark ? "#040814" : "#a0d4f7", 32, 84]} />
+      <Horizon night={isDark} />
+      <fog attach="fog" args={[isDark ? "#41466f" : "#f5e3cf", 36, 94]} />
 
       {/* Procedural studio/sky Environment map for real-life PBR reflections */}
       <Environment resolution={64}>
@@ -742,38 +793,41 @@ export function WorldScene({
         ]}
       />
       <directionalLight
-        position={[26, 38, 20]}
-        intensity={isDark ? 1.85 : 2.1}
-        color={isDark ? "#f8fafc" : "#fffbeb"}
+        position={options.time==="cycle"?[Math.cos(sunAngle)*40,Math.max(4,Math.sin(sunAngle)*40),20]:[26,38,20]}
+        intensity={isDark ? .45 : options.time==="cycle"?.3+Math.max(0,Math.sin(sunAngle))*1.8:2.1}
+        color={isDark ? "#c8deff" : "#ffe2bc"}
+        shadow-normalBias={0.035}
+        shadow-bias={-0.00015}
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[1024,1024]}
         shadow-camera-left={-42}
         shadow-camera-right={42}
         shadow-camera-top={42}
         shadow-camera-bottom={-42}
       />
 
+
       {isDark && (
         <Stars
           radius={70}
           depth={30}
-          count={1800}
+          count={450}
           factor={3}
           fade
           speed={0.5}
         />
       )}
-      <Sparkles
-        count={80}
-        scale={[55, 8, 55]}
-        size={2.2}
-        speed={0.35}
-        color="#38bdf8"
-      />
-
-      <GroundAndRoads theme={theme} />
-      <Skyline night={isDark} />
+      <TrafficRoad/>
+      <GroundAndRoads theme={isDark?"dark":"light"} />
+      {options.quality!=="low"&&<StreetLife/>}
+      {options.quality==="high"&&<Exhibits select={onOpenZone}/>}
+      <Weather night={isDark}/>
+      <ViewExtras/>
+      <Cockpit/>
+      {options.quality==="high"&&<Skyline night={isDark} />}
+      {options.quality!=="low"&&<CityEdge night={isDark} />}
       <SceneryTrees />
+      {options.quality==="high"&&<NatureDetails/>}
 
       {WORLD_ZONES.map((zone) => (
         <ZoneLandmark
@@ -791,5 +845,6 @@ export function WorldScene({
         collectedIds={collectedIds}
       />
     </Canvas>
+    </>
   );
 }
