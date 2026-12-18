@@ -42,7 +42,7 @@ def detect_prompt_injection(text: str) -> bool:
     return any(re.search(pat, lowered) for pat in INJECTION_PATTERNS)
 
 
-def chunk_text(text: str, max_chars: int = 450, overlap: int = 60) -> List[str]:
+def chunk_text(text: str, max_chars: int = 380, overlap: int = 50) -> List[str]:
     cleaned = re.sub(r"\s+", " ", text).strip()
     if not cleaned:
         return []
@@ -291,7 +291,8 @@ async def retrieve_chunks(
             continue
         vec_score = cosine_similarity(q_emb, ch["embedding_json"])
         lex_score = lexical_overlap_score(query, f"{ch['title']} {ch['content']}")
-        combined = 0.45 * vec_score + 0.55 * lex_score
+        title_boost = 0.15 * lexical_overlap_score(query, ch["title"])
+        combined = 0.40 * vec_score + 0.60 * lex_score + title_boost
         scored.append((combined, ch))
 
     scored.sort(key=lambda item: item[0], reverse=True)
