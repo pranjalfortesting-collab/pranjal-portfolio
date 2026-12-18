@@ -83,15 +83,36 @@ async def match_job_description(
         ):
             matched_skills.append(sk.name)
 
+    # Build full verified corpus across skills, projects, experience, and profile
+    verified_parts: list[str] = [s.name for s in skills] + [s.description for s in skills]
+    for p in projects:
+        verified_parts.extend([p.title, p.summary, p.technical_solution, *p.tech_stack])
+    for e in experiences:
+        verified_parts.extend([e.role, e.organization, e.summary, *e.skills, *e.highlights])
+    if profile:
+        verified_parts.extend([profile.headline, profile.tagline, profile.bio])
+    verified_corpus = " ".join(verified_parts).lower()
+
+    # Equivalent / closely related technologies already demonstrated in verified work
+    equivalents = {
+        "erpnext": ("frappe", "erp"),
+        "postgresql": ("postgres", "sql", "mariadb"),
+        "mysql": ("mariadb", "sql"),
+        "nextjs": ("next.js", "react"),
+        "next.js": ("nextjs", "react"),
+        "rest api": ("fastapi", "api"),
+    }
+
     matched_lower = " ".join(matched_skills).lower()
     missing_skills: list[str] = []
     for term in COMMON_TECH_TERMS:
-        if (
-            re.search(rf"\b{re.escape(term)}\b", jd_lower)
-            and term not in matched_lower
-            and not any(term in s.name.lower() for s in skills)
-        ):
-            missing_skills.append(term.title() if len(term) > 3 else term.upper())
+        if not re.search(rf"\b{re.escape(term)}\b", jd_lower):
+            continue
+        if term in matched_lower or term in verified_corpus:
+            continue
+        if any(eq in verified_corpus for eq in equivalents.get(term, ())):
+            continue
+        missing_skills.append(term.title() if len(term) > 3 else term.upper())
 
     relevant_projects: list[dict[str, str]] = []
     for p in projects:

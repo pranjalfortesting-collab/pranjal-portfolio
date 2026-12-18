@@ -134,22 +134,22 @@ export default function RecruiterPage() {
             </div>
 
             <div className="surface-card rounded-2xl p-6">
-              <h3 className="font-mono text-xs uppercase text-amber-400">
-                Missing or Unverified Skills
+              <h3 className="font-mono text-xs uppercase text-sky-400">
+                Additional JD Terms to Discuss
               </h3>
               <div className="mt-3 flex flex-wrap gap-2">
                 {result.missing_or_unverified_skills.length > 0 ? (
                   result.missing_or_unverified_skills.map((s) => (
                     <span
                       key={s}
-                      className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 font-mono text-xs"
+                      className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 font-mono text-xs"
                     >
                       {s}
                     </span>
                   ))
                 ) : (
                   <span className="text-xs text-[var(--fg-muted)]">
-                    No unverified core terms detected in this JD.
+                    Strong alignment — all core JD technologies are covered in verified work.
                   </span>
                 )}
               </div>
