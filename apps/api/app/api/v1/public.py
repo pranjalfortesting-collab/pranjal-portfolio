@@ -252,11 +252,59 @@ async def get_github_projects() -> Dict[str, Any]:
         return {"configured": True, "username": settings.GITHUB_USERNAME, "repositories": []}
 
 
+def _parse_ua_summary(ua: str) -> tuple[str, str]:
+    low = ua.lower()
+    if "edg/" in low:
+        browser = "Edge"
+    elif "chrome/" in low and "chromium" not in low:
+        browser = "Chrome"
+    elif "firefox/" in low:
+        browser = "Firefox"
+    elif "safari/" in low and "chrome/" not in low:
+        browser = "Safari"
+    else:
+        browser = "Other"
+
+    if "iphone" in low or "ipad" in low or "ios" in low:
+        os_name = "iOS"
+    elif "android" in low:
+        os_name = "Android"
+    elif "windows" in low:
+        os_name = "Windows"
+    elif "mac os" in low or "macintosh" in low:
+        os_name = "macOS"
+    elif "linux" in low:
+        os_name = "Linux"
+    else:
+        os_name = "Other"
+    return browser, os_name
+
+
 @router.post("/analytics/events", status_code=status.HTTP_202_ACCEPTED)
 async def record_analytics_event(
     payload: AnalyticsEventCreate,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> Dict[str, str]:
-    db.add(AnalyticsEvent(**payload.model_dump()))
+    data = payload.model_dump()
+    meta = dict(data.get("metadata_json") or {})
+
+    country = (
+        request.headers.get("cf-ipcountry")
+        or request.headers.get("x-vercel-ip-country")
+        or request.headers.get("x-country-code")
+        or ""
+    ).strip()
+    if country and country.upper() != "XX":
+        meta.setdefault("country", country.upper())
+
+    ua = request.headers.get("user-agent", "")
+    if ua:
+        browser, os_name = _parse_ua_summary(ua)
+        meta.setdefault("browser", browser)
+        meta.setdefault("os", os_name)
+
+    data["metadata_json"] = meta
+    db.add(AnalyticsEvent(**data))
     await db.commit()
     return {"status": "recorded"}

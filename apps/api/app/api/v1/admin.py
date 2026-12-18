@@ -452,11 +452,16 @@ async def admin_analytics(
         await db.execute(select(func.coalesce(func.sum(AIUsageLog.estimated_cost_usd), 0.0)))
     ).scalar_one()
 
-    page_views = (
+    all_events = (
         await db.execute(
-            select(AnalyticsEvent).where(AnalyticsEvent.event_type == "page_view")
+            select(AnalyticsEvent)
+            .where(AnalyticsEvent.event_type.in_(["page_view", "page_duration"]))
+            .order_by(AnalyticsEvent.id.desc())
         )
     ).scalars().all()
+    page_views = [ev for ev in all_events if ev.event_type == "page_view"]
+    durations = [ev for ev in all_events if ev.event_type == "page_duration"]
+
     today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     views_today = sum(
         1
@@ -470,15 +475,96 @@ async def admin_analytics(
         for ev in page_views
         if isinstance(ev.metadata_json, dict) and ev.metadata_json.get("visitor_id")
     }
+
+    dur_values = [
+        float(ev.metadata_json["duration_seconds"])
+        for ev in durations
+        if isinstance(ev.metadata_json, dict)
+        and isinstance(ev.metadata_json.get("duration_seconds"), (int, float))
+        and 0 < float(ev.metadata_json["duration_seconds"]) <= 3600
+    ]
+    avg_duration_seconds = round(sum(dur_values) / len(dur_values), 1) if dur_values else 0.0
+
+    route_durations: Dict[str, list[float]] = {}
+    for ev in durations:
+        if (
+            ev.route
+            and isinstance(ev.metadata_json, dict)
+            and isinstance(ev.metadata_json.get("duration_seconds"), (int, float))
+        ):
+            val = float(ev.metadata_json["duration_seconds"])
+            if 0 < val <= 3600:
+                route_durations.setdefault(ev.route, []).append(val)
+
     route_counts = Counter(ev.route for ev in page_views if ev.route)
-    top_pages = [{"route": r, "views": c} for r, c in route_counts.most_common(6)]
+    top_pages = [
+        {
+            "route": r,
+            "views": c,
+            "avg_seconds": round(
+                sum(route_durations[r]) / len(route_durations[r]), 1
+            )
+            if route_durations.get(r)
+            else 0.0,
+        }
+        for r, c in route_counts.most_common(8)
+    ]
+
+    source_counts: Counter[str] = Counter()
+    location_counts: Counter[str] = Counter()
+    device_counts: Counter[str] = Counter()
+    browser_counts: Counter[str] = Counter()
+
+    for ev in page_views:
+        meta = ev.metadata_json if isinstance(ev.metadata_json, dict) else {}
+        src = str(meta.get("source") or meta.get("referrer") or "direct")
+        source_counts[src] += 1
+
+        country = str(meta.get("country") or "").strip()
+        tz = str(meta.get("timezone") or "").strip()
+        loc = f"{country} ({tz})" if country and tz else country or tz or "Unknown"
+        location_counts[loc] += 1
+
+        device_counts[str(meta.get("device") or "Unknown")] += 1
+        browser_counts[str(meta.get("browser") or "Unknown")] += 1
+
+    # Map latest duration per (visitor_id, route) for recent visits display
+    dur_lookup: Dict[tuple[str, str], float] = {}
+    for ev in durations:
+        meta = ev.metadata_json if isinstance(ev.metadata_json, dict) else {}
+        vid = str(meta.get("visitor_id") or "")
+        if vid and ev.route and isinstance(meta.get("duration_seconds"), (int, float)):
+            dur_lookup.setdefault((vid, ev.route), float(meta["duration_seconds"]))
+
+    recent_visits = []
+    for ev in page_views[:15]:
+        meta = ev.metadata_json if isinstance(ev.metadata_json, dict) else {}
+        vid = str(meta.get("visitor_id") or "")
+        country = str(meta.get("country") or "").strip()
+        tz = str(meta.get("timezone") or "").strip()
+        recent_visits.append({
+            "route": ev.route,
+            "source": str(meta.get("source") or meta.get("referrer") or "direct"),
+            "location": f"{country} · {tz}" if country and tz else country or tz or "Unknown",
+            "device": str(meta.get("device") or "Desktop"),
+            "browser": str(meta.get("browser") or "Other"),
+            "os": str(meta.get("os") or "Other"),
+            "duration_seconds": round(dur_lookup.get((vid, ev.route or ""), 0.0), 1),
+            "created_at": ev.created_at,
+        })
 
     return {
         "total_analytics_events": total_events,
         "page_views_total": len(page_views),
         "page_views_today": views_today,
         "unique_visitors": len(unique_vids),
+        "avg_duration_seconds": avg_duration_seconds,
         "top_pages": top_pages,
+        "sources": [{"name": k, "count": v} for k, v in source_counts.most_common(8)],
+        "locations": [{"name": k, "count": v} for k, v in location_counts.most_common(8)],
+        "devices": [{"name": k, "count": v} for k, v in device_counts.most_common(5)],
+        "browsers": [{"name": k, "count": v} for k, v in browser_counts.most_common(5)],
+        "recent_visits": recent_visits,
         "total_inquiries": total_inquiries,
         "ai_requests": ai_calls,
         "total_ai_tokens": tokens,

@@ -261,7 +261,7 @@ export default function AdminPage() {
       )}
 
       {analytics && (
-        <div className="mt-8 space-y-4">
+        <div className="mt-8 space-y-5">
           <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
             <div className="surface-card rounded-xl p-4">
               <div className="font-mono text-xs text-[var(--fg-muted)]">Unique Visitors</div>
@@ -282,12 +282,14 @@ export default function AdminPage() {
               </div>
             </div>
             <div className="surface-card rounded-xl p-4">
-              <div className="font-mono text-xs text-[var(--fg-muted)]">AI Requests</div>
-              <div className="mt-1 font-display text-2xl font-semibold">{analytics.ai_requests}</div>
+              <div className="font-mono text-xs text-[var(--fg-muted)]">Avg Stay Time</div>
+              <div className="mt-1 font-display text-2xl font-semibold text-sky-400">
+                {analytics.avg_duration_seconds ? `${analytics.avg_duration_seconds}s` : "—"}
+              </div>
             </div>
             <div className="surface-card rounded-xl p-4">
-              <div className="font-mono text-xs text-[var(--fg-muted)]">Total AI Tokens</div>
-              <div className="mt-1 font-display text-2xl font-semibold">{analytics.total_ai_tokens}</div>
+              <div className="font-mono text-xs text-[var(--fg-muted)]">AI Requests</div>
+              <div className="mt-1 font-display text-2xl font-semibold">{analytics.ai_requests}</div>
             </div>
             <div className="surface-card rounded-xl p-4">
               <div className="font-mono text-xs text-[var(--fg-muted)]">Est. AI Cost (USD)</div>
@@ -295,21 +297,119 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {analytics.top_pages?.length > 0 && (
-            <div className="surface-card rounded-2xl p-5">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="surface-card rounded-2xl p-4">
               <div className="font-mono text-xs uppercase tracking-wider text-[var(--fg-muted)]">
-                Top Visited Pages
+                Traffic Sources
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {analytics.top_pages.map((p: any) => (
-                  <span
-                    key={p.route}
-                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-xs"
-                  >
-                    {p.route} <strong className="text-[var(--accent)]">({p.views})</strong>
-                  </span>
+              <div className="mt-3 space-y-1.5 text-xs">
+                {analytics.sources?.length > 0 ? (
+                  analytics.sources.map((s: any) => (
+                    <div key={s.name} className="flex justify-between font-mono">
+                      <span className="truncate">{s.name}</span>
+                      <span className="text-[var(--accent)]">{s.count}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-[var(--fg-muted)]">No source data yet.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="surface-card rounded-2xl p-4">
+              <div className="font-mono text-xs uppercase tracking-wider text-[var(--fg-muted)]">
+                Visitor Locations
+              </div>
+              <div className="mt-3 space-y-1.5 text-xs">
+                {analytics.locations?.length > 0 ? (
+                  analytics.locations.map((l: any) => (
+                    <div key={l.name} className="flex justify-between gap-2 font-mono">
+                      <span className="truncate">{l.name}</span>
+                      <span className="text-emerald-400">{l.count}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-[var(--fg-muted)]">No location data yet.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="surface-card rounded-2xl p-4">
+              <div className="font-mono text-xs uppercase tracking-wider text-[var(--fg-muted)]">
+                Devices &amp; Browsers
+              </div>
+              <div className="mt-3 space-y-1.5 text-xs">
+                {analytics.devices?.map((d: any) => (
+                  <div key={d.name} className="flex justify-between font-mono">
+                    <span>{d.name}</span>
+                    <span className="text-[var(--accent)]">{d.count}</span>
+                  </div>
                 ))}
+                {analytics.browsers?.length > 0 && (
+                  <div className="mt-2 border-t border-[var(--border)] pt-2">
+                    {analytics.browsers.map((b: any) => (
+                      <div key={b.name} className="flex justify-between font-mono text-[11px] text-[var(--fg-muted)]">
+                        <span>{b.name}</span>
+                        <span>{b.count}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
+            </div>
+
+            <div className="surface-card rounded-2xl p-4">
+              <div className="font-mono text-xs uppercase tracking-wider text-[var(--fg-muted)]">
+                Top Pages (Views / Avg)
+              </div>
+              <div className="mt-3 space-y-1.5 text-xs">
+                {analytics.top_pages?.length > 0 ? (
+                  analytics.top_pages.map((p: any) => (
+                    <div key={p.route} className="flex justify-between gap-2 font-mono">
+                      <span className="truncate">{p.route}</span>
+                      <span className="shrink-0 text-[var(--accent)]">
+                        {p.views} · {p.avg_seconds ? `${p.avg_seconds}s` : "—"}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-[var(--fg-muted)]">No page views yet.</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {analytics.recent_visits?.length > 0 && (
+            <div className="surface-card overflow-x-auto rounded-2xl p-5">
+              <div className="mb-3 font-mono text-xs uppercase tracking-wider text-[var(--fg-muted)]">
+                Recent Visitor Sessions
+              </div>
+              <table className="w-full text-left font-mono text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border)] text-[var(--fg-muted)]">
+                    <th className="py-2 pr-3">Page</th>
+                    <th className="py-2 pr-3">Source</th>
+                    <th className="py-2 pr-3">Location</th>
+                    <th className="py-2 pr-3">Device / Browser</th>
+                    <th className="py-2 pr-3">Stay</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {analytics.recent_visits.map((v: any, idx: number) => (
+                    <tr key={idx} className="border-b border-[var(--border)]/50">
+                      <td className="py-2 pr-3 text-[var(--accent)]">{v.route}</td>
+                      <td className="py-2 pr-3">{v.source}</td>
+                      <td className="py-2 pr-3">{v.location}</td>
+                      <td className="py-2 pr-3 text-[var(--fg-muted)]">
+                        {v.device} · {v.browser} ({v.os})
+                      </td>
+                      <td className="py-2 pr-3 text-emerald-400">
+                        {v.duration_seconds > 0 ? `${v.duration_seconds}s` : "active"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
