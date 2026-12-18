@@ -580,30 +580,102 @@ async def seed_initial_data(db: AsyncSession) -> None:
             )
             resume.version = "2026.4"
 
-    existing_blog = (await db.execute(select(BlogPost.id).limit(1))).first()
-    if existing_blog is None:
-        posts = [
-            BlogPost(
-                slug="full-cycle-enterprise-software-engineering",
-                title="Full-Cycle Software Engineering: From Client Requirements to Delivery",
-                excerpt="How structured discovery, analysis, architecture, testing, and deployment shape reliable enterprise software.",
-                category="Backend development",
-                tags=["SDLC", "Software Engineering", "Architecture"],
-                reading_time_min=4,
-                is_published=True,
-                content_md=(
-                    "## Beyond Writing Code\n\n"
-                    "Enterprise software engineering begins long before an editor is opened. "
-                    "Understanding client workflows, edge cases, and data integrity constraints "
-                    "determines whether a system survives real-world adoption.\n\n"
-                    "## The 8-Stage Lifecycle\n\n"
-                    "Discovery -> Analysis -> Architecture -> Development -> Testing -> "
-                    "Implementation -> Deployment -> Maintenance keeps every feature traceable "
-                    "to a real operational requirement."
-                ),
+    existing_blog_slugs = set((await db.execute(select(BlogPost.slug))).scalars().all())
+    seed_posts = [
+        BlogPost(
+            slug="full-cycle-enterprise-software-engineering",
+            title="Full-Cycle Software Engineering: From Client Requirements to Delivery",
+            excerpt="How structured discovery, analysis, architecture, testing, and deployment shape reliable enterprise software.",
+            category="Backend development",
+            tags=["SDLC", "Software Engineering", "Architecture"],
+            reading_time_min=4,
+            is_published=True,
+            content_md=(
+                "## Beyond Writing Code\n\n"
+                "Enterprise software engineering begins long before an editor is opened. "
+                "Understanding client workflows, edge cases, and data integrity constraints "
+                "determines whether a system survives real-world adoption.\n\n"
+                "## The 8-Stage Lifecycle\n\n"
+                "Discovery -> Analysis -> Architecture -> Development -> Testing -> "
+                "Implementation -> Deployment -> Maintenance keeps every feature traceable "
+                "to a real operational requirement."
             ),
-        ]
-        db.add_all(posts)
+        ),
+        BlogPost(
+            slug="end-to-end-erp-implementations-and-custom-workflows",
+            title="End-to-End ERP Implementations & Custom Business Workflows",
+            excerpt="How I work with clients from requirement gathering through custom ERP modules, database operations, and production rollout.",
+            category="ERP & Integrations",
+            tags=["ERP", "Custom Software", "SQL", "SDLC"],
+            reading_time_min=5,
+            is_published=True,
+            content_md=(
+                "## Translating Operations into Software\n\n"
+                "Every organization runs on slightly different approval chains, billing rules, "
+                "and reporting needs. Off-the-shelf ERP defaults rarely fit out of the box.\n\n"
+                "## My Implementation Workflow\n\n"
+                "- **Requirement Discovery:** Sit with stakeholders to map daily operations and bottlenecks.\n"
+                "- **Custom ERP Modules:** Build tailored backend logic, validations, and clean UI screens.\n"
+                "- **Database Integrity:** Design reliable SQL/MariaDB operations and clean migrations.\n"
+                "- **Testing & Enhancements:** Iterate directly on client feedback through deployment."
+            ),
+        ),
+        BlogPost(
+            slug="building-ai-and-medical-chatbots-with-rag",
+            title="Building Production AI & Medical Chatbots with RAG",
+            excerpt="Designing retrieval-augmented chatbots with strict grounding, prompt-injection guardrails, and zero-cost local embeddings.",
+            category="Applied AI",
+            tags=["RAG", "FastAPI", "Chatbots", "Python"],
+            reading_time_min=5,
+            is_published=True,
+            content_md=(
+                "## Grounding Answers in Verified Data\n\n"
+                "In domains like enterprise workflows and medical Q&A, hallucinating facts is unacceptable. "
+                "Retrieval-Augmented Generation (RAG) ensures the model only answers from indexed records.\n\n"
+                "## Key Architecture Choices\n\n"
+                "- **Compact Chunking:** Split documents into focused chunks so only relevant context enters the prompt.\n"
+                "- **Local Hash Embeddings:** Use deterministic L2-normalized vectors for zero-token retrieval.\n"
+                "- **Guardrails & Fallback:** Detect prompt-injection patterns and fall back to verified excerpts if LLM quotas run out."
+            ),
+        ),
+        BlogPost(
+            slug="multi-provider-llm-key-rotation-and-rate-limits",
+            title="Designing Multi-Provider LLM Key Rotation (OpenRouter + NVIDIA)",
+            excerpt="How to rotate API keys across providers with 25-hour cooldowns, guest rate limits, and strict token budgets.",
+            category="Backend & AI",
+            tags=["FastAPI", "OpenRouter", "NVIDIA", "Rate Limiting"],
+            reading_time_min=4,
+            is_published=True,
+            content_md=(
+                "## Keeping Free & Low-Cost AI Reliable\n\n"
+                "When running public AI features, a single API key can hit rate limits or daily quotas quickly.\n\n"
+                "## How the Router Protects Uptime\n\n"
+                "- **Round-Robin KeyPool:** Rotates across multiple OpenRouter keys and falls back to NVIDIA NIM models.\n"
+                "- **25-Hour Cooldown:** Any key returning `401`, `402`, `403`, or `429` is paused automatically.\n"
+                "- **Guest vs. Admin Limits:** Strict per-IP daily limits and `max_tokens` caps prevent one visitor from exhausting shared quota."
+            ),
+        ),
+        BlogPost(
+            slug="connecting-ai-agents-with-mcp-and-apis",
+            title="Connecting AI Agents to Business Systems via MCP & APIs",
+            excerpt="Bridging FastAPI backends, automation workflows, and Model Context Protocol (MCP) servers for real-world integrations.",
+            category="AI Integrations",
+            tags=["MCP", "n8n", "FastAPI", "Automation"],
+            reading_time_min=4,
+            is_published=True,
+            content_md=(
+                "## From Chatbots to Connected Workflows\n\n"
+                "AI becomes genuinely useful when it can safely read structured data and trigger real backend actions.\n\n"
+                "## Integration Patterns I Use\n\n"
+                "- **Clean REST Contracts:** FastAPI endpoints with Pydantic validation as the single source of truth.\n"
+                "- **MCP Servers:** Expose read/search tools to AI assistants without leaking database credentials.\n"
+                "- **Workflow Automation:** Connect webhooks and scheduled jobs (such as n8n) to ERP and notification pipelines."
+            ),
+        ),
+    ]
+    missing_posts = [p for p in seed_posts if p.slug not in existing_blog_slugs]
+    if missing_posts:
+        db.add_all(missing_posts)
 
     existing_flags = (await db.execute(select(FeatureFlag.key).limit(1))).first()
     if existing_flags is None:
