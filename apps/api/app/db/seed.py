@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -580,25 +580,39 @@ async def seed_initial_data(db: AsyncSession) -> None:
             )
             resume.version = "2026.4"
 
-    existing_blog_slugs = set((await db.execute(select(BlogPost.slug))).scalars().all())
+    await db.execute(
+        delete(BlogPost).where(
+            BlogPost.slug == "multi-provider-llm-key-rotation-and-rate-limits"
+        )
+    )
+    existing_blogs = {
+        b.slug: b
+        for b in (await db.execute(select(BlogPost))).scalars().all()
+    }
     seed_posts = [
         BlogPost(
             slug="full-cycle-enterprise-software-engineering",
             title="Full-Cycle Software Engineering: From Client Requirements to Delivery",
-            excerpt="How structured discovery, analysis, architecture, testing, and deployment shape reliable enterprise software.",
+            excerpt="A practical walkthrough of how discovery, analysis, architecture, testing, and deployment work together to ship reliable enterprise software.",
             category="Backend development",
             tags=["SDLC", "Software Engineering", "Architecture"],
-            reading_time_min=4,
+            reading_time_min=6,
             is_published=True,
             content_md=(
-                "## Beyond Writing Code\n\n"
-                "Enterprise software engineering begins long before an editor is opened. "
-                "Understanding client workflows, edge cases, and data integrity constraints "
-                "determines whether a system survives real-world adoption.\n\n"
-                "## The 8-Stage Lifecycle\n\n"
-                "Discovery -> Analysis -> Architecture -> Development -> Testing -> "
-                "Implementation -> Deployment -> Maintenance keeps every feature traceable "
-                "to a real operational requirement."
+                "## Why Most Software Projects Struggle\n\n"
+                "Most software failures do not happen because of a syntax bug—they happen because "
+                "the team started coding before understanding the real operational workflow. "
+                "When requirements are unclear, developers build features nobody uses while missing "
+                "the edge cases that break daily work.\n\n"
+                "## How Full-Cycle Engineering Works\n\n"
+                "- **1. Discovery & Listening:** Talk directly with the people using the system every day to find where time is wasted.\n"
+                "- **2. Technical Analysis:** Turn business rules into clear data models, permissions, and validation checks.\n"
+                "- **3. Build & Database Design:** Write clean backend logic and SQL queries that keep records consistent.\n"
+                "- **4. Testing & Client Feedback:** Test real scenarios early, refine based on feedback, and deploy smoothly.\n\n"
+                "## What to Do Next\n\n"
+                "Before writing code on your next project, write a one-page list of user roles, "
+                "core workflows, and failure cases. If you are looking for an engineer who handles "
+                "requirements through production delivery, reach out via the Contact page."
             ),
         ),
         BlogPost(
@@ -607,75 +621,123 @@ async def seed_initial_data(db: AsyncSession) -> None:
             excerpt="How I work with clients from requirement gathering through custom ERP modules, database operations, and production rollout.",
             category="ERP & Integrations",
             tags=["ERP", "Custom Software", "SQL", "SDLC"],
-            reading_time_min=5,
+            reading_time_min=6,
             is_published=True,
             content_md=(
-                "## Translating Operations into Software\n\n"
-                "Every organization runs on slightly different approval chains, billing rules, "
-                "and reporting needs. Off-the-shelf ERP defaults rarely fit out of the box.\n\n"
-                "## My Implementation Workflow\n\n"
-                "- **Requirement Discovery:** Sit with stakeholders to map daily operations and bottlenecks.\n"
-                "- **Custom ERP Modules:** Build tailored backend logic, validations, and clean UI screens.\n"
-                "- **Database Integrity:** Design reliable SQL/MariaDB operations and clean migrations.\n"
-                "- **Testing & Enhancements:** Iterate directly on client feedback through deployment."
+                "## Why Off-the-Shelf ERP Needs Customization\n\n"
+                "Every business has its own approval steps, billing rules, and reporting formats. "
+                "Standard ERP screens often force teams to keep side spreadsheets—which defeats the "
+                "purpose of an integrated system.\n\n"
+                "## My Step-by-Step Implementation Process\n\n"
+                "- **Requirement Gathering:** Map out how data moves from intake to approval and reporting.\n"
+                "- **Custom ERP Development:** Build tailored workflows, automated validations, and role-based views around how the client actually works.\n"
+                "- **Database & Reporting:** Ensure SQL/MariaDB tables stay fast, accurate, and auditable.\n"
+                "- **Rollout & Iteration:** Train users, fix edge cases quickly, and ship improvements based on real feedback.\n\n"
+                "## What to Do Next\n\n"
+                "Identify the one manual spreadsheet your team still relies on alongside your ERP—that "
+                "is usually the highest-value workflow to automate first."
             ),
         ),
         BlogPost(
             slug="building-ai-and-medical-chatbots-with-rag",
             title="Building Production AI & Medical Chatbots with RAG",
-            excerpt="Designing retrieval-augmented chatbots with strict grounding, prompt-injection guardrails, and zero-cost local embeddings.",
+            excerpt="How retrieval-augmented generation (RAG) keeps AI chatbots accurate, grounded in verified records, and safe from hallucinations.",
             category="Applied AI",
             tags=["RAG", "FastAPI", "Chatbots", "Python"],
-            reading_time_min=5,
+            reading_time_min=6,
             is_published=True,
             content_md=(
-                "## Grounding Answers in Verified Data\n\n"
-                "In domains like enterprise workflows and medical Q&A, hallucinating facts is unacceptable. "
-                "Retrieval-Augmented Generation (RAG) ensures the model only answers from indexed records.\n\n"
-                "## Key Architecture Choices\n\n"
-                "- **Compact Chunking:** Split documents into focused chunks so only relevant context enters the prompt.\n"
-                "- **Local Hash Embeddings:** Use deterministic L2-normalized vectors for zero-token retrieval.\n"
-                "- **Guardrails & Fallback:** Detect prompt-injection patterns and fall back to verified excerpts if LLM quotas run out."
-            ),
-        ),
-        BlogPost(
-            slug="multi-provider-llm-key-rotation-and-rate-limits",
-            title="Designing Multi-Provider LLM Key Rotation (OpenRouter + NVIDIA)",
-            excerpt="How to rotate API keys across providers with 25-hour cooldowns, guest rate limits, and strict token budgets.",
-            category="Backend & AI",
-            tags=["FastAPI", "OpenRouter", "NVIDIA", "Rate Limiting"],
-            reading_time_min=4,
-            is_published=True,
-            content_md=(
-                "## Keeping Free & Low-Cost AI Reliable\n\n"
-                "When running public AI features, a single API key can hit rate limits or daily quotas quickly.\n\n"
-                "## How the Router Protects Uptime\n\n"
-                "- **Round-Robin KeyPool:** Rotates across multiple OpenRouter keys and falls back to NVIDIA NIM models.\n"
-                "- **25-Hour Cooldown:** Any key returning `401`, `402`, `403`, or `429` is paused automatically.\n"
-                "- **Guest vs. Admin Limits:** Strict per-IP daily limits and `max_tokens` caps prevent one visitor from exhausting shared quota."
+                "## The Problem with Generic AI Chatbots\n\n"
+                "A standard language model guesses answers from general training data. In business "
+                "or medical workflows, guessing is dangerous—users need answers grounded strictly "
+                "in verified documents and approved knowledge.\n\n"
+                "## How RAG Solves It\n\n"
+                "- **Step 1 — Chunk & Index:** Break verified documents into small, focused sections and store searchable vectors.\n"
+                "- **Step 2 — Retrieve First:** When a user asks a question, fetch only the most relevant verified chunks.\n"
+                "- **Step 3 — Grounded Response:** Instruct the model to answer strictly from those chunks and cite sources.\n"
+                "- **Step 4 — Safety & Fallbacks:** Block prompt-injection attempts and fall back cleanly if an external AI service is unavailable.\n\n"
+                "## What to Do Next\n\n"
+                "Try **Ask AI** right here on this site to see RAG retrieval in action, or upload clean "
+                "documentation before connecting any AI assistant to your team."
             ),
         ),
         BlogPost(
             slug="connecting-ai-agents-with-mcp-and-apis",
             title="Connecting AI Agents to Business Systems via MCP & APIs",
-            excerpt="Bridging FastAPI backends, automation workflows, and Model Context Protocol (MCP) servers for real-world integrations.",
+            excerpt="Bridging FastAPI backends, automation workflows, and Model Context Protocol (MCP) servers for practical AI integrations.",
             category="AI Integrations",
             tags=["MCP", "n8n", "FastAPI", "Automation"],
-            reading_time_min=4,
+            reading_time_min=5,
             is_published=True,
             content_md=(
-                "## From Chatbots to Connected Workflows\n\n"
-                "AI becomes genuinely useful when it can safely read structured data and trigger real backend actions.\n\n"
-                "## Integration Patterns I Use\n\n"
-                "- **Clean REST Contracts:** FastAPI endpoints with Pydantic validation as the single source of truth.\n"
-                "- **MCP Servers:** Expose read/search tools to AI assistants without leaking database credentials.\n"
-                "- **Workflow Automation:** Connect webhooks and scheduled jobs (such as n8n) to ERP and notification pipelines."
+                "## Moving Beyond Standalone Chat\n\n"
+                "An AI assistant becomes genuinely useful when it can read live project data, "
+                "check status, and trigger safe backend workflows instead of just answering static text.\n\n"
+                "## How I Connect AI to Existing Software\n\n"
+                "- **Typed REST APIs (FastAPI):** Expose clean, validated endpoints so every action follows business rules.\n"
+                "- **MCP Servers:** Give AI clients structured read/search tools without ever exposing raw database credentials.\n"
+                "- **Workflow Automation:** Trigger notifications, summaries, and updates reliably across tools.\n\n"
+                "## What to Do Next\n\n"
+                "Start by wrapping one read-only workflow (like searching tickets or project records) "
+                "behind a clean API before letting AI trigger write actions."
+            ),
+        ),
+        BlogPost(
+            slug="government-enterprise-software-reliability",
+            title="Building Reliable Enterprise Software for Government Teams",
+            excerpt="Lessons from building mission-critical government applications: clear requirements, strong database integrity, and disciplined testing.",
+            category="Enterprise Systems",
+            tags=["Government", "Enterprise", "MariaDB", "Testing"],
+            reading_time_min=5,
+            is_published=True,
+            content_md=(
+                "## What Changes in Government Projects\n\n"
+                "Government and public-sector systems serve large teams with strict compliance, "
+                "auditability, and uptime expectations. Every form, status change, and database "
+                "record must remain accurate over years.\n\n"
+                "## Core Practices That Keep Systems Stable\n\n"
+                "- **Clear Requirement Sign-Off:** Document every rule with stakeholders before building.\n"
+                "- **Strict Database Operations:** Use normalized MariaDB/SQL schemas and careful validation so bad data never enters.\n"
+                "- **Thorough Debugging & Testing:** Reproduce issues methodically and verify fixes across the full SDLC.\n\n"
+                "## What to Do Next\n\n"
+                "Audit your most critical forms and reports for missing validation rules—catching "
+                "bad input at the boundary saves hours of manual data cleanup later."
+            ),
+        ),
+        BlogPost(
+            slug="python-fastapi-and-react-architecture",
+            title="How I Structure FastAPI + React Apps for Speed & Clarity",
+            excerpt="A clear blueprint for pairing Python/FastAPI backends with modern React/Next.js frontends without over-engineering.",
+            category="Full-Stack",
+            tags=["Python", "FastAPI", "React", "Architecture"],
+            reading_time_min=5,
+            is_published=True,
+            content_md=(
+                "## Why FastAPI + React Works So Well\n\n"
+                "FastAPI gives you async Python performance, automatic OpenAPI docs, and strict "
+                "Pydantic data validation, while React/Next.js delivers fast, interactive user interfaces.\n\n"
+                "## My Go-To Structure\n\n"
+                "- **Clear API Contracts:** Define request and response schemas once in Pydantic so frontend types stay predictable.\n"
+                "- **Service Layer Separation:** Keep routes thin and put business logic, RAG, and DB queries in dedicated services.\n"
+                "- **Graceful Fallbacks:** Design the frontend with fallback states so the UI stays usable even if an API wakes from cold start.\n\n"
+                "## What to Do Next\n\n"
+                "Explore the **Projects** and **Skills 3D** sections on this site to see how these "
+                "pieces work together in production."
             ),
         ),
     ]
-    missing_posts = [p for p in seed_posts if p.slug not in existing_blog_slugs]
-    if missing_posts:
-        db.add_all(missing_posts)
+    for post in seed_posts:
+        existing = existing_blogs.get(post.slug)
+        if existing is None:
+            db.add(post)
+        else:
+            existing.title = post.title
+            existing.excerpt = post.excerpt
+            existing.category = post.category
+            existing.tags = post.tags
+            existing.reading_time_min = post.reading_time_min
+            existing.content_md = post.content_md
+            existing.is_published = post.is_published
 
     existing_flags = (await db.execute(select(FeatureFlag.key).limit(1))).first()
     if existing_flags is None:
