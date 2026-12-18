@@ -36,7 +36,7 @@ export const FALLBACK_PROFILE: Profile = {
   availability_status: "Open to software engineering and applied AI roles",
   availability_note:
     "I'm always interested in connecting with engineers, teams, and organizations building meaningful technology.",
-  years_experience: "Full-Cycle SDLC",
+  years_experience: "2+ Years",
   email: "pranjal.shrivastava.dev@gmail.com",
   github_url: "",
   linkedin_url: "https://www.linkedin.com/in/pranjal-shrivastava-683116256/",

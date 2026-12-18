@@ -6,6 +6,7 @@ from app.models.portfolio import (
     BlogPost,
     Experience,
     FeatureFlag,
+    KnowledgeDocument,
     Profile,
     Project,
     ResumeDocument,
@@ -51,7 +52,7 @@ async def seed_initial_data(db: AsyncSession) -> None:
                     "I'm always interested in connecting with engineers, teams, and organizations "
                     "building meaningful technology."
                 ),
-                years_experience="Full-Cycle SDLC",
+                years_experience="2+ Years",
                 email=settings.CONTACT_EMAIL,
                 github_url="",
                 linkedin_url="https://www.linkedin.com/in/pranjal-shrivastava-683116256/",
@@ -67,6 +68,8 @@ async def seed_initial_data(db: AsyncSession) -> None:
             existing_profile.tagline = TAGLINE
         if existing_profile.availability_status == "Open to Software Engineering & AI Engineering Roles":
             existing_profile.availability_status = AVAILABILITY
+    if existing_profile is not None:
+        existing_profile.years_experience = "2+ Years"
 
     existing_skills = (await db.execute(select(Skill.id).limit(1))).first()
     if existing_skills is None:
@@ -764,6 +767,57 @@ async def seed_initial_data(db: AsyncSession) -> None:
             existing.reading_time_min = post.reading_time_min
             existing.content_md = post.content_md
             existing.is_published = post.is_published
+
+    existing_kdocs = {
+        d.title: d
+        for d in (await db.execute(select(KnowledgeDocument))).scalars().all()
+    }
+    seed_kdocs = [
+        KnowledgeDocument(
+            title="Verified Career Summary & 2+ Years Experience",
+            category="experience",
+            is_active=True,
+            content_text=(
+                "Pranjal Shrivastava is a Backend Software Developer based in Gurugram, India with over 2 years "
+                "of experience (Feb 2024 - Present) designing, developing, and maintaining enterprise ERP and "
+                "Python backend solutions. "
+                "Work History: "
+                "1) Oodles Technologies (Mar 2026 - Present) — Backend Software Developer: Customized ERPNext "
+                "applications using the Frappe Framework (custom DocTypes, validations, server/client scripts), "
+                "built scalable RESTful APIs, integrated third-party APIs and LLMs/AI assistants, implemented "
+                "RBAC, approval workflows, dynamic MIS reports (PDF/Excel), complex SQL queries, data migrations, "
+                "and production support. "
+                "2) Netlink Software Group America Inc. (Sep 2024 - Mar 2026) — Software Developer: Built enterprise "
+                "Frappe/ERPNext applications, Urban Local Body (ULB) revenue & e-Nagarpalika 2.0 modules, "
+                "multi-level approval workflows, role-based access control, dynamic MIS reports (PDF/Excel), "
+                "and Trade License workflows with QR-code and digitally signed certificates. "
+                "3) Netlink Software Group America Inc. (Feb 2024 - Sep 2024) — Trainee Intern (6+ months): "
+                "Frappe Framework & ERPNext customization, custom DocTypes, workflows, reports, QA, and deployment."
+            ),
+        ),
+        KnowledgeDocument(
+            title="e-Nagarpalika 2.0 — ULB Door-to-Door & Trade License Details",
+            category="project",
+            is_active=True,
+            content_text=(
+                "Urban Local Body (ULB) Revenue & Solid Waste Management System (e-Nagarpalika 2.0, 12+ months): "
+                "Developed and customized ERPNext/Frappe modules for Door-to-Door (D2D) waste collection and ULB "
+                "revenue operations. Built end-to-end workflows for demand generation, demand modification, billing, "
+                "payment collection, receipt generation, and freeze/unfreeze mechanisms with full audit tracking. "
+                "Trade License Module: Engineered application processing, verification, multi-level approval, and "
+                "automated certificate generation embedded with QR codes and secure digital signatures, plus "
+                "custom MIS reports with advanced filtering, pagination, and PDF/Excel export."
+            ),
+        ),
+    ]
+    for kdoc in seed_kdocs:
+        existing = existing_kdocs.get(kdoc.title)
+        if existing is None:
+            db.add(kdoc)
+        else:
+            existing.category = kdoc.category
+            existing.content_text = kdoc.content_text
+            existing.is_active = True
 
     existing_flags = (await db.execute(select(FeatureFlag.key).limit(1))).first()
     if existing_flags is None:
