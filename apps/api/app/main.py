@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
     async with AsyncSessionLocal() as db:
         await seed_initial_data(db)
         await rebuild_knowledge_index(db)
-    async with httpx.AsyncClient(timeout=httpx.Timeout(30, connect=5)) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=3.0)) as client:
         app.state.chat_provider = ChatRouter(settings, client)
         yield
 

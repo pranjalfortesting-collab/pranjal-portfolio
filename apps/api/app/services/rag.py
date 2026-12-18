@@ -21,6 +21,13 @@ from app.models.portfolio import (
 
 EMBED_DIM = 128
 
+# Process-local cache keyed by database bind id so repeated RAG queries take <1ms.
+_CHUNK_CACHE: Dict[int, List[Dict[str, Any]]] = {}
+
+
+def clear_rag_cache() -> None:
+    _CHUNK_CACHE.clear()
+
 INJECTION_PATTERNS = [
     r"ignore\s+(all\s+)?(previous|prior|above)\s+instructions",
     r"reveal\s+(your\s+)?(system\s+prompt|secrets?|api[_\s]?key|env)",
@@ -240,6 +247,7 @@ async def rebuild_knowledge_index(db: AsyncSession) -> int:
             )
             count += 1
     await db.commit()
+    _CHUNK_CACHE.pop(id(db.bind), None)
     return count
 
 
@@ -250,21 +258,39 @@ async def retrieve_chunks(
     category_filter: Optional[str] = None,
     top_k: int = 5,
 ) -> List[Dict[str, Any]]:
-    stmt = select(KnowledgeChunk)
-    if source_type:
-        stmt = stmt.where(KnowledgeChunk.source_type == source_type)
-    chunks = (await db.execute(stmt)).scalars().all()
-    if not chunks:
-        await rebuild_knowledge_index(db)
-        chunks = (await db.execute(stmt)).scalars().all()
+    bind_key = id(db.bind)
+    cached = _CHUNK_CACHE.get(bind_key)
+    if cached is None:
+        rows = (await db.execute(select(KnowledgeChunk))).scalars().all()
+        if not rows:
+            await rebuild_knowledge_index(db)
+            rows = (await db.execute(select(KnowledgeChunk))).scalars().all()
+        cached = [
+            {
+                "id": ch.id,
+                "source_type": ch.source_type,
+                "source_id": ch.source_id,
+                "title": ch.title,
+                "content": ch.content,
+                "metadata_json": ch.metadata_json or {},
+                "embedding_json": ch.embedding_json or [],
+            }
+            for ch in rows
+        ]
+        _CHUNK_CACHE[bind_key] = cached
 
     q_emb = await compute_embedding(query)
-    scored: List[Tuple[float, KnowledgeChunk]] = []
-    for ch in chunks:
-        if category_filter and ch.metadata_json.get("category", "").lower() != category_filter.lower():
+    scored: List[Tuple[float, Dict[str, Any]]] = []
+    for ch in cached:
+        if source_type and ch["source_type"] != source_type:
             continue
-        vec_score = cosine_similarity(q_emb, ch.embedding_json)
-        lex_score = lexical_overlap_score(query, f"{ch.title} {ch.content}")
+        if (
+            category_filter
+            and ch["metadata_json"].get("category", "").lower() != category_filter.lower()
+        ):
+            continue
+        vec_score = cosine_similarity(q_emb, ch["embedding_json"])
+        lex_score = lexical_overlap_score(query, f"{ch['title']} {ch['content']}")
         combined = 0.45 * vec_score + 0.55 * lex_score
         scored.append((combined, ch))
 
@@ -272,12 +298,12 @@ async def retrieve_chunks(
     results = []
     for score, ch in scored[:top_k]:
         results.append({
-            "id": ch.id,
-            "source_type": ch.source_type,
-            "source_id": ch.source_id,
-            "title": ch.title,
-            "content": ch.content,
+            "id": ch["id"],
+            "source_type": ch["source_type"],
+            "source_id": ch["source_id"],
+            "title": ch["title"],
+            "content": ch["content"],
             "score": round(score, 4),
-            "metadata": ch.metadata_json,
+            "metadata": ch["metadata_json"],
         })
     return results

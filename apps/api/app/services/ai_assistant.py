@@ -78,7 +78,6 @@ async def stream_ask_pranjal(
         await db.flush()
 
     db.add(ChatMessage(conversation_id=conv_id, role="user", content=message, sources_json=[]))
-    await db.commit()
 
     def sse_event(event: str, data: dict[str, Any]) -> str:
         return f"event: {event}\ndata: {json.dumps(data)}\n\n"
