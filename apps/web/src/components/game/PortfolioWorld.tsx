@@ -150,6 +150,34 @@ export function PortfolioWorld({
     }
   }, [mode]);
 
+  useEffect(() => {
+    const openContact = () => {
+      if (mode === "classic") {
+        document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      const contactIdx = WORLD_ZONES.findIndex((z) => z.id === "contact");
+      if (contactIdx >= 0) {
+        setIsAutoTour(false);
+        goToStop(contactIdx);
+        setOpenZoneId("contact");
+      }
+    };
+
+    if (window.location.hash === "#contact") {
+      openContact();
+    }
+    const onHash = () => {
+      if (window.location.hash === "#contact") openContact();
+    };
+    window.addEventListener("open-contact-zone", openContact);
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      window.removeEventListener("open-contact-zone", openContact);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, [mode, goToStop]);
+
   if (mode === "classic") {
     return (
       <div className="relative">

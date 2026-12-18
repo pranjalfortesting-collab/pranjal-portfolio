@@ -84,7 +84,17 @@ export function Navbar() {
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
-          <Link href="/#contact" className="rounded-full border border-[var(--border)] px-4 py-2 text-sm hover:text-[var(--accent)]">Let’s talk ↗</Link>
+          <Link
+            href="/#contact"
+            onClick={() => {
+              if (pathname === "/") {
+                window.dispatchEvent(new Event("open-contact-zone"));
+              }
+            }}
+            className="rounded-full border border-[var(--border)] px-4 py-2 text-sm hover:text-[var(--accent)]"
+          >
+            Let’s talk ↗
+          </Link>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
