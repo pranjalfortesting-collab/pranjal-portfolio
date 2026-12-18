@@ -138,6 +138,12 @@ _QUERY_ALIASES: Dict[str, Tuple[str, ...]] = {
     "years": ("years", "experience"),
     "proj": ("project", "projects"),
     "projs": ("project", "projects"),
+    "biggest": ("projects", "production", "e-nagarpalika", "door-to-door", "trade", "license", "pos"),
+    "best": ("projects", "production", "e-nagarpalika", "door-to-door", "trade", "license", "pos"),
+    "top": ("projects", "production", "e-nagarpalika", "door-to-door", "trade", "license", "pos"),
+    "main": ("projects", "production", "e-nagarpalika", "door-to-door", "trade", "license", "pos"),
+    "major": ("projects", "production", "e-nagarpalika", "door-to-door", "trade", "license", "pos"),
+    "flagship": ("projects", "production", "e-nagarpalika", "door-to-door", "trade", "license", "pos"),
     "skil": ("skill", "skills"),
     "tech": ("technology", "stack", "skills"),
     "gov": ("government", "e-nagarpalika", "municipal", "ulb"),
@@ -349,7 +355,11 @@ async def retrieve_chunks(
         ]
         _CHUNK_CACHE[bind_key] = cached
 
-    expanded_query = " ".join(_extract_query_tokens(query)) or query
+    q_tokens = _extract_query_tokens(query)
+    expanded_query = " ".join(q_tokens) or query
+    is_project_query = any(
+        t in q_tokens for t in ("project", "projects", "biggest", "best", "top", "main", "major", "flagship")
+    )
     q_emb = await compute_embedding(expanded_query)
     scored: List[Tuple[float, Dict[str, Any]]] = []
     for ch in cached:
@@ -363,7 +373,17 @@ async def retrieve_chunks(
         vec_score = cosine_similarity(q_emb, ch["embedding_json"])
         lex_score = lexical_overlap_score(query, f"{ch['title']} {ch['content']}")
         title_boost = 0.20 * lexical_overlap_score(query, ch["title"])
-        combined = 0.40 * vec_score + 0.60 * lex_score + title_boost
+        status_adj = 0.0
+        if is_project_query:
+            low_text = f"{ch['title']} {ch['content']}".lower()
+            if "explored / roadmap" in low_text or "proposed " in low_text:
+                status_adj = -0.15
+            elif ch["source_type"] in ("project", "custom") and any(
+                kw in low_text
+                for kw in ("e-nagarpalika", "door-to-door", "trade license", "multi-store pos", "travel & expense", "production")
+            ):
+                status_adj = 0.12
+        combined = 0.40 * vec_score + 0.60 * lex_score + title_boost + status_adj
         scored.append((combined, ch))
 
     scored.sort(key=lambda item: item[0], reverse=True)
