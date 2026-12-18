@@ -15,8 +15,6 @@ import {
 
   FlaskConical,
   FolderGit2,
-
-  Layers,
   Mail,
   Sparkles,
   Terminal as TerminalIcon,
@@ -28,6 +26,7 @@ import { WorkflowDeck } from "@/components/three/WorkflowDeck";
 import { SkillKeyboard } from "@/components/three/SkillKeyboard";
 import { ProjectDisk } from "@/components/three/ProjectDisk";
 import { HeroSceneWrapper } from "@/components/three/HeroSceneWrapper";
+import { AiPracticeFlow } from "@/components/sections/AiPracticeFlow";
 import { buildMailtoHref } from "@/lib/api";
 import type { Experience, Profile, Project, Skill } from "@/types/portfolio";
 
@@ -442,43 +441,7 @@ export function HomeClient({
           </p>
 
           <Lab/>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {[
-              {
-                title: "AI chatbots",
-                icon: Sparkles,
-                items: ["AI chatbot at Oodles", "Medical chatbot at Oodles", "Streaming responses"],
-              },
-              {
-                title: "Knowledge retrieval",
-                icon: Cpu,
-                items: ["Document search", "RAG pipelines", "Answers with sources"],
-              },
-              {
-                title: "Application integrations",
-                icon: Layers,
-                items: ["FastAPI and REST APIs", "n8n automation", "MCP tools"],
-              },
-            ].map((group) => {
-              const Icon = group.icon;
-              return (
-                <div key={group.title} className="surface-card rounded-2xl p-6">
-                  <div className="flex items-center gap-2 font-display text-lg font-semibold">
-                    <Icon className="h-5 w-5 text-[var(--accent)]" />
-                    <span>{group.title}</span>
-                  </div>
-                  <ul className="mt-4 space-y-2 text-sm text-[var(--fg-muted)]">
-                    {group.items.map((item) => (
-                      <li key={item} className="flex items-center gap-2">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
+          <AiPracticeFlow />
         </div>
       </section>
 
