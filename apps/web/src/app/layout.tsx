@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ChatbotWidget } from "@/components/ui/ChatbotWidget";
+import { VisitorTracker } from "@/components/layout/VisitorTracker";
 
 const inter = localFont({ src: "./fonts/inter.woff2", variable: "--font-sans" });
 const spaceGrotesk = localFont({ src: "./fonts/display.woff2", variable: "--font-display" });
@@ -80,6 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Footer />
           </div>
           <ChatbotWidget />
+          <VisitorTracker />
         </ThemeProvider>
       </body>
     </html>

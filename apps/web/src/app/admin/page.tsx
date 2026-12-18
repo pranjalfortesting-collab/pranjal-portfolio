@@ -261,23 +261,57 @@ export default function AdminPage() {
       )}
 
       {analytics && (
-        <div className="mt-8 grid gap-4 sm:grid-cols-4">
-          <div className="surface-card rounded-xl p-4">
-            <div className="font-mono text-xs text-[var(--fg-muted)]">AI Requests</div>
-            <div className="mt-1 font-display text-2xl font-semibold">{analytics.ai_requests}</div>
+        <div className="mt-8 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="surface-card rounded-xl p-4">
+              <div className="font-mono text-xs text-[var(--fg-muted)]">Unique Visitors</div>
+              <div className="mt-1 font-display text-2xl font-semibold text-[var(--accent)]">
+                {analytics.unique_visitors ?? 0}
+              </div>
+            </div>
+            <div className="surface-card rounded-xl p-4">
+              <div className="font-mono text-xs text-[var(--fg-muted)]">Total Page Views</div>
+              <div className="mt-1 font-display text-2xl font-semibold">
+                {analytics.page_views_total ?? 0}
+              </div>
+            </div>
+            <div className="surface-card rounded-xl p-4">
+              <div className="font-mono text-xs text-[var(--fg-muted)]">Today&apos;s Views</div>
+              <div className="mt-1 font-display text-2xl font-semibold text-emerald-400">
+                {analytics.page_views_today ?? 0}
+              </div>
+            </div>
+            <div className="surface-card rounded-xl p-4">
+              <div className="font-mono text-xs text-[var(--fg-muted)]">AI Requests</div>
+              <div className="mt-1 font-display text-2xl font-semibold">{analytics.ai_requests}</div>
+            </div>
+            <div className="surface-card rounded-xl p-4">
+              <div className="font-mono text-xs text-[var(--fg-muted)]">Total AI Tokens</div>
+              <div className="mt-1 font-display text-2xl font-semibold">{analytics.total_ai_tokens}</div>
+            </div>
+            <div className="surface-card rounded-xl p-4">
+              <div className="font-mono text-xs text-[var(--fg-muted)]">Est. AI Cost (USD)</div>
+              <div className="mt-1 font-display text-2xl font-semibold">${analytics.estimated_ai_cost_usd}</div>
+            </div>
           </div>
-          <div className="surface-card rounded-xl p-4">
-            <div className="font-mono text-xs text-[var(--fg-muted)]">Total AI Tokens</div>
-            <div className="mt-1 font-display text-2xl font-semibold">{analytics.total_ai_tokens}</div>
-          </div>
-          <div className="surface-card rounded-xl p-4">
-            <div className="font-mono text-xs text-[var(--fg-muted)]">Est. AI Cost (USD)</div>
-            <div className="mt-1 font-display text-2xl font-semibold">${analytics.estimated_ai_cost_usd}</div>
-          </div>
-          <div className="surface-card rounded-xl p-4">
-            <div className="font-mono text-xs text-[var(--fg-muted)]">Inquiries</div>
-            <div className="mt-1 font-display text-2xl font-semibold">{analytics.total_inquiries}</div>
-          </div>
+
+          {analytics.top_pages?.length > 0 && (
+            <div className="surface-card rounded-2xl p-5">
+              <div className="font-mono text-xs uppercase tracking-wider text-[var(--fg-muted)]">
+                Top Visited Pages
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {analytics.top_pages.map((p: any) => (
+                  <span
+                    key={p.route}
+                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-xs"
+                  >
+                    {p.route} <strong className="text-[var(--accent)]">({p.views})</strong>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

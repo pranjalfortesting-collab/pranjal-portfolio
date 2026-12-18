@@ -1,4 +1,6 @@
 import time
+from collections import Counter
+from datetime import UTC, datetime
 from typing import Any, Dict, List
 
 import httpx
@@ -449,8 +451,34 @@ async def admin_analytics(
     cost = (
         await db.execute(select(func.coalesce(func.sum(AIUsageLog.estimated_cost_usd), 0.0)))
     ).scalar_one()
+
+    page_views = (
+        await db.execute(
+            select(AnalyticsEvent).where(AnalyticsEvent.event_type == "page_view")
+        )
+    ).scalars().all()
+    today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    views_today = sum(
+        1
+        for ev in page_views
+        if ev.created_at
+        and (ev.created_at.replace(tzinfo=UTC) if ev.created_at.tzinfo is None else ev.created_at)
+        >= today_start
+    )
+    unique_vids = {
+        ev.metadata_json.get("visitor_id")
+        for ev in page_views
+        if isinstance(ev.metadata_json, dict) and ev.metadata_json.get("visitor_id")
+    }
+    route_counts = Counter(ev.route for ev in page_views if ev.route)
+    top_pages = [{"route": r, "views": c} for r, c in route_counts.most_common(6)]
+
     return {
         "total_analytics_events": total_events,
+        "page_views_total": len(page_views),
+        "page_views_today": views_today,
+        "unique_visitors": len(unique_vids),
+        "top_pages": top_pages,
         "total_inquiries": total_inquiries,
         "ai_requests": ai_calls,
         "total_ai_tokens": tokens,
