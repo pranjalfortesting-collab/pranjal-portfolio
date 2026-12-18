@@ -1,8 +1,9 @@
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -131,8 +132,17 @@ async def get_resume_metadata(db: AsyncSession = Depends(get_db)) -> Dict[str, A
     }
 
 
+RESUME_PDF_PATH = Path(__file__).resolve().parents[2] / "assets" / "Pranjal-Shrivastava-Final.pdf"
+
+
 @router.get("/resume/download")
-async def download_resume(db: AsyncSession = Depends(get_db)) -> PlainTextResponse:
+async def download_resume(db: AsyncSession = Depends(get_db)) -> Response:
+    if RESUME_PDF_PATH.is_file():
+        return FileResponse(
+            path=RESUME_PDF_PATH,
+            media_type="application/pdf",
+            filename="Pranjal-Shrivastava-Final.pdf",
+        )
     stmt = select(ResumeDocument).where(ResumeDocument.is_active.is_(True)).order_by(ResumeDocument.id.desc())
     doc = (await db.execute(stmt)).scalar_one_or_none()
     if not doc:

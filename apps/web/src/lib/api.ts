@@ -42,7 +42,7 @@ export const FALLBACK_PROFILE: Profile = {
   linkedin_url: "https://www.linkedin.com/in/pranjal-shrivastava-683116256/",
   youtube_url: "",
   calendar_url: "",
-  resume_url: `${API_BASE}/resume/download`,
+  resume_url: "/Pranjal-Shrivastava-Final.pdf",
 };
 
 export const FALLBACK_EXPERIENCE: Experience[] = [

@@ -228,7 +228,7 @@ export function HomeClient({
             <p>I build custom ERP software and connect AI services to business workflows through APIs, chatbots, and automation.</p>
             <div className="actions">
               <a href="#projects">View projects <ArrowUpRight size={19}/></a>
-              <a href={profile.resume_url} download><Download size={17}/> Resume</a>
+              <a href="/Pranjal-Shrivastava-Final.pdf" download="Pranjal-Shrivastava-Final.pdf"><Download size={17}/> Resume</a>
             </div>
           </div>
           <div className="scroll-cue"><a href="#about"><ArrowDown size={18}/> Scroll to unpack</a><a href="#desk"><Monitor size={17}/> Visit my desk</a></div>
@@ -593,7 +593,7 @@ export function HomeClient({
               {profile.linkedin_url && <p><a href={profile.linkedin_url}>LinkedIn ↗</a></p>}
               {profile.github_url && <p><a href={profile.github_url}>GitHub ↗</a></p>}
               <p>
-                <a href={profile.resume_url} download className="text-[var(--accent)] hover:underline">
+                <a href="/Pranjal-Shrivastava-Final.pdf" download="Pranjal-Shrivastava-Final.pdf" className="text-[var(--accent)] hover:underline">
                   Download Resume →
                 </a>
               </p>

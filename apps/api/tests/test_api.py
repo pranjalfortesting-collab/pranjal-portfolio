@@ -134,10 +134,8 @@ async def test_oodles_experience_and_resume(client: AsyncClient):
     assert "medical chatbot" in job["summary"]
     resume = await client.get("/api/v1/resume/download")
     assert resume.status_code == 200
-    assert resume.text.count("Oodles") == 1
-    assert "medical chatbot" in resume.text
-    assert "Applied AI & integrations" in resume.text
-    assert "PyTorch" not in resume.text
+    assert resume.headers["content-type"] == "application/pdf"
+    assert resume.content.startswith(b"%PDF-")
 
 
 @pytest.mark.asyncio

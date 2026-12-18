@@ -26,7 +26,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { API_BASE, buildGmailComposeHref, buildMailtoHref } from "@/lib/api";
+import { buildGmailComposeHref, buildMailtoHref } from "@/lib/api";
 import type { Experience, Profile, Project, Skill } from "@/types/portfolio";
 import {
   COLLECTIBLE_CORES,
@@ -631,7 +631,8 @@ export function WorldHUD({
                       </a>
                     )}
                     <a
-                      href={`${API_BASE}/resume/download`}
+                      href="/Pranjal-Shrivastava-Final.pdf"
+                      download="Pranjal-Shrivastava-Final.pdf"
                       className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold hover:bg-white/20"
                     >
                       <Download className="h-4 w-4" />
