@@ -99,47 +99,240 @@ export function Arcade({projects}: {projects:Project[]}) {
 }
 
 const demos = [
-  {title:"API integration", steps:[
-    ["Request","A user asks an ERP application to summarize a support ticket."],
-    ["AI service","The backend sends the relevant ticket text to an AI service through its API."],
-    ["Review","The application shows the draft summary to the user for review."]]},
-  {title:"RAG pipeline", steps:[
-    ["Question","A visitor asks what Pranjal built at Oodles."],
-    ["Retrieval","Search the portfolio for relevant passages about ERP software and chatbots."],
-    ["Grounded response","Give the model the question and those passages so it can answer with supporting sources."]]},
-  {title:"Chatbot", steps:[
-    ["Message","A visitor asks a question in Buddy’s chat window."],
-    ["Context","Combine the request with conversation history and relevant portfolio details."],
-    ["Reply","Stream the response back to the chat window."]]},
+  {
+    title: "API integration",
+    nodes: [
+      { label: "ERP App", x: 58, y: 125, step: 0 },
+      { label: "FastAPI", x: 250, y: 125, step: 1 },
+      { label: "Draft UI", x: 442, y: 125, step: 2 },
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+    ],
+    steps: [
+      [
+        "Request",
+        "A user asks an ERP application to summarize a support ticket.",
+        'POST /api/erp/summarize { "ticket_id": 482 }',
+      ],
+      [
+        "AI service",
+        "The FastAPI backend sends the relevant ticket text to an AI service through its API.",
+        'POST /v1/chat/completions -> { "max_tokens": 120 }',
+      ],
+      [
+        "Review",
+        "The application shows the draft summary to the user for review.",
+        '200 OK -> { "summary": "Customer billing mismatch resolved..." }',
+      ],
+    ],
+  },
+  {
+    title: "RAG pipeline",
+    nodes: [
+      { label: "Question", x: 55, y: 125, step: 0 },
+      { label: "e-Nagarpalika", x: 250, y: 48, step: 1 },
+      { label: "Oodles ERP", x: 250, y: 100, step: 1 },
+      { label: "AI Chatbots", x: 250, y: 152, step: 1 },
+      { label: "Resume", x: 250, y: 204, step: 1 },
+      { label: "Cited Reply", x: 445, y: 125, step: 2 },
+    ],
+    edges: [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+      [1, 5],
+      [2, 5],
+      [3, 5],
+      [4, 5],
+    ],
+    steps: [
+      [
+        "Question",
+        "A visitor asks what Pranjal built at Oodles or on government systems.",
+        'Query: "What did Pranjal build at Oodles?" -> 128-dim vector',
+      ],
+      [
+        "Retrieval",
+        "Search the in-memory knowledge cache for matching verified passages.",
+        "Matched: [Oodles ERP (0.93), Medical Chatbot (0.88)]",
+      ],
+      [
+        "Grounded response",
+        "Give the model the question and retrieved passages so it answers with sources.",
+        'Reply + Sources: ["Oodles", "AI & Medical Chatbot"]',
+      ],
+    ],
+  },
+  {
+    title: "Chatbot",
+    nodes: [
+      { label: "Visitor", x: 58, y: 125, step: 0 },
+      { label: "Guardrail", x: 250, y: 82, step: 1 },
+      { label: "LLM Router", x: 250, y: 168, step: 1 },
+      { label: "Live Stream", x: 442, y: 125, step: 2 },
+    ],
+    edges: [
+      [0, 1],
+      [0, 2],
+      [1, 3],
+      [2, 3],
+    ],
+    steps: [
+      [
+        "Message",
+        "A visitor asks a question in Ask AI's chat window.",
+        "Rate limit check (5 req/min) + prompt-injection scan",
+      ],
+      [
+        "Context & Routing",
+        "Combine the request with verified RAG context and route to OpenRouter / NVIDIA.",
+        "Model: liquid/lfm-3-1.7b:free -> fallback: llama-3.2-3b",
+      ],
+      [
+        "Reply",
+        "Stream formatted Markdown tokens back to the chat window in real time.",
+        'event: token -> "**Oodles**: Custom ERP & AI chatbots..."',
+      ],
+    ],
+  },
 ];
 
 export function Lab() {
-  const [demo,setDemo] = useState(0);
-  const [stage,setStage] = useState(0);
-  const layers = demo === 0 ? [1,1,1] : demo===1 ? [1,4,1] : [1,2,1];
-  const nodes = layers.map((count,i)=>Array.from({length:count},(_,j)=>({
-    x:42+i*416/(layers.length-1), y:125+(j-(count-1)/2)*48,
-    step:i===0?0:i===layers.length-1?2:1
-  })));
-  const [title,caption] = demos[demo].steps[stage];
+  const [demo, setDemo] = useState(0);
+  const [stage, setStage] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(false);
+  const current = demos[demo];
+  const [title, caption, snippet] = current.steps[stage];
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    const t = window.setTimeout(() => {
+      setStage((s) => (s + 1) % 3);
+    }, 2400);
+    return () => window.clearTimeout(t);
+  }, [autoPlay, stage, demo]);
+
   return (
     <div className="lab-console">
       <div className="lab-switches">
-        {demos.map(({title},i)=><button key={title} aria-pressed={demo===i}
-          onClick={()=>{setDemo(i);setStage(0)}}>{title}</button>)}
+        {demos.map(({ title: dTitle }, i) => (
+          <button
+            key={dTitle}
+            aria-pressed={demo === i}
+            onClick={() => {
+              setDemo(i);
+              setStage(0);
+              setAutoPlay(false);
+            }}
+          >
+            {dTitle}
+          </button>
+        ))}
       </div>
       <div className="signal">
-        <svg viewBox="0 0 500 250" role="img" aria-label={demos[demo].title+" illustration, showing "+title}>
-          {nodes.slice(1).map((column,i)=>column.map((end,j)=>nodes[i].map((start,k)=>
-            <line key={[i,j,k].join("-")} x1={start.x} y1={start.y} x2={end.x} y2={end.y}
-              className={stage===end.step?"live":""}/>)))}
-          {nodes.flat().map(({x,y,step},i)=><circle key={i} cx={x} cy={y} r={step===stage?12:8}
-            fill={step===stage?"#ff9e69":step<stage?"#abffb2":"#38716a"}/>)}
+        <svg
+          viewBox="0 0 500 250"
+          role="img"
+          aria-label={current.title + " illustration, showing " + title}
+        >
+          {current.edges.map(([fromIdx, toIdx], idx) => {
+            const a = current.nodes[fromIdx];
+            const b = current.nodes[toIdx];
+            const active = stage === b.step || (stage === 0 && a.step === 0);
+            return (
+              <line
+                key={idx}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                className={active ? "live" : ""}
+              />
+            );
+          })}
+          {current.nodes.map((node, i) => {
+            const isCurrent = node.step === stage;
+            const isDone = node.step < stage;
+            return (
+              <g
+                key={i}
+                style={{ cursor: "pointer" }}
+                onClick={() => {
+                  setAutoPlay(false);
+                  setStage(node.step);
+                }}
+              >
+                {isCurrent && (
+                  <circle
+                    cx={node.x}
+                    cy={node.y}
+                    r={18}
+                    fill="none"
+                    stroke="#ff9e69"
+                    strokeOpacity="0.45"
+                    strokeWidth="2"
+                  />
+                )}
+                <circle
+                  cx={node.x}
+                  cy={node.y}
+                  r={isCurrent ? 12 : 8}
+                  fill={isCurrent ? "#ff9e69" : isDone ? "#abffb2" : "#38716a"}
+                />
+                <text
+                  x={node.x}
+                  y={node.y + 24}
+                  textAnchor="middle"
+                  fill={isCurrent ? "#fff7ed" : "#94a3b8"}
+                  fontSize="11"
+                  fontFamily="monospace"
+                >
+                  {node.label}
+                </text>
+              </g>
+            );
+          })}
         </svg>
         <div aria-live="polite">
-          <small>Simulation / 0{stage+1} of 03</small>
-          <h3>{title}</h3><p>{caption}</p>
-          <button onClick={()=>setStage((stage+1)%3)}>{stage===2?"Restart":"Next step"} <ArrowRight size={16}/></button>
+          <small>
+            {current.title} · Step 0{stage + 1} of 03
+          </small>
+          <h3>{title}</h3>
+          <p>{caption}</p>
+          <code
+            style={{
+              display: "block",
+              marginTop: "0.65rem",
+              padding: "0.5rem 0.7rem",
+              borderRadius: "8px",
+              background: "rgba(15, 23, 42, 0.75)",
+              fontSize: "11px",
+              color: "#7dd3fc",
+              wordBreak: "break-word",
+            }}
+          >
+            {snippet}
+          </code>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.85rem" }}>
+            <button
+              onClick={() => {
+                setAutoPlay(false);
+                setStage((stage + 1) % 3);
+              }}
+            >
+              {stage === 2 ? "Restart" : "Next step"} <ArrowRight size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAutoPlay((p) => !p)}
+              style={{ opacity: 0.9 }}
+            >
+              {autoPlay ? "Pause" : "Auto-play"}
+            </button>
+          </div>
         </div>
       </div>
     </div>
