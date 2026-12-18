@@ -84,26 +84,26 @@ export const FALLBACK_PROJECTS: Project[] = [
   {
     id: 1,
     slug: "government-enterprise-software-development",
-    title: "Government Enterprise Software Development",
+    title: "e-Nagarpalika 2.0 — Government Enterprise Software (Door-to-Door & Trade License)",
     category: "Enterprise Software Engineering",
-    domain_label: "Professional Experience · Netlink",
+    domain_label: "Primary Project · Government · Netlink",
     summary:
-      "Contributed to government-sector enterprise software development at Netlink, participating in the complete development lifecycle, including client requirement understanding, technical implementation, application development, testing, and deployment.",
+      "Primary government-sector project at Netlink: contributed to the e-Nagarpalika 2.0 municipal platform across two core modules—Door-to-Door and Trade License—covering the complete SDLC from requirement gathering through testing and deployment.",
     problem_statement:
-      "Government-sector enterprise workflows require reliable, auditable software translated accurately from complex stakeholder and operational requirements.",
+      "Government municipal platforms like e-Nagarpalika 2.0 require reliable, auditable workflows for Door-to-Door operations and Trade License processing.",
     technical_solution:
-      "Executed full-cycle software engineering across requirement analysis, implementation planning, backend and frontend development, MariaDB/SQL database operations, testing, and deployment support.",
+      "Engineered full-cycle application logic, frontend workflows, and MariaDB/SQL database operations for the e-Nagarpalika 2.0 Door-to-Door and Trade License modules, including debugging, stakeholder enhancements, and deployment.",
     tech_stack: ["Python", "JavaScript", "Frappe Framework", "MariaDB", "SQL"],
     architecture_mermaid:
-      "flowchart LR\n  Req[Client Requirements] --> Analysis[Requirement Analysis]\n  Analysis --> Arch[Architecture & Planning]\n  Arch --> Dev[Development]\n  Dev --> Test[Testing]\n  Test --> Deploy[Implementation & Deployment]",
+      "flowchart LR\n  Req[Client Requirements] --> Analysis[Requirement Analysis]\n  Analysis --> Arch[Architecture & Planning]\n  Arch --> Dev[Door-to-Door & Trade License Modules]\n  Dev --> Test[Testing]\n  Test --> Deploy[Implementation & Deployment]",
     features: [
-      "Client requirement gathering and technical translation",
-      "Full-stack application logic and MariaDB/SQL database operations",
-      "Testing, stakeholder feedback integration, and deployment support",
+      "e-Nagarpalika 2.0 — Door-to-Door municipal workflow module",
+      "e-Nagarpalika 2.0 — Trade License registration, renewal & management module",
+      "Full-stack application logic, MariaDB/SQL operations, testing & deployment",
     ],
     screenshots: [],
-    challenges: ["Aligning enterprise technical implementations with evolving stakeholder requirements"],
-    outcomes: ["Status: Professional Experience"],
+    challenges: ["Aligning e-Nagarpalika 2.0 Door-to-Door & Trade License workflows with evolving government stakeholder requirements"],
+    outcomes: ["Primary Government Project · Door-to-Door & Trade License modules in e-Nagarpalika 2.0"],
     repo_url: null,
     live_url: null,
     is_featured: true,

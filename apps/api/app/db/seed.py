@@ -203,46 +203,72 @@ async def seed_initial_data(db: AsyncSession) -> None:
     if existing_profile and existing_profile.bio == "I am a Software Engineer experienced in end-to-end software development across the complete lifecycle — from understanding client requirements and business problems to architecture, frontend and backend implementation, database-driven operations, testing, deployment, and delivery. With enterprise experience in government-sector software at Netlink alongside Python backend engineering with FastAPI and hands-on experimentation in PyTorch, Diffusers, and Stable Video Diffusion, I focus on solving real-world problems through reliable, scalable systems.":
         existing_profile.bio = PROFILE_BIO
 
+    existing_gov = (
+        await db.execute(
+            select(Project).where(Project.slug == "government-enterprise-software-development")
+        )
+    ).scalar_one_or_none()
+    if existing_gov is not None:
+        existing_gov.title = "e-Nagarpalika 2.0 — Government Enterprise Software (Door-to-Door & Trade License)"
+        existing_gov.summary = (
+            "Primary government-sector project at Netlink: contributed to the e-Nagarpalika 2.0 "
+            "municipal platform across two core modules—Door-to-Door and Trade License—covering "
+            "the complete SDLC from client requirement gathering through testing and deployment."
+        )
+        existing_gov.technical_solution = (
+            "Engineered full-cycle application logic, frontend workflows, and MariaDB/SQL database "
+            "operations for the e-Nagarpalika 2.0 Door-to-Door and Trade License modules, including "
+            "debugging, stakeholder feedback enhancements, and deployment support."
+        )
+        existing_gov.features = [
+            "e-Nagarpalika 2.0 — Door-to-Door municipal workflow module",
+            "e-Nagarpalika 2.0 — Trade License registration, renewal & management module",
+            "Full-stack application logic, MariaDB/SQL operations, testing & deployment",
+        ]
+        existing_gov.outcomes = [
+            "Primary Government Project · Delivered Door-to-Door and Trade License modules in e-Nagarpalika 2.0 across the complete SDLC"
+        ]
+
     existing_proj = (await db.execute(select(Project.id).limit(1))).first()
     if existing_proj is None:
         projects = [
             Project(
                 slug="government-enterprise-software-development",
-                title="Government Enterprise Software Development",
+                title="e-Nagarpalika 2.0 — Government Enterprise Software (Door-to-Door & Trade License)",
                 category="Enterprise Software Engineering",
-                domain_label="Professional Experience · Netlink",
+                domain_label="Primary Project · Government · Netlink",
                 summary=(
-                    "Contributed to government-sector enterprise software development at Netlink, "
-                    "participating in the complete development lifecycle, including client requirement "
-                    "understanding, technical implementation, application development, testing, and deployment."
+                    "Primary government-sector project at Netlink: contributed to the e-Nagarpalika 2.0 "
+                    "municipal platform across two core modules—Door-to-Door and Trade License—covering "
+                    "the complete SDLC from client requirement gathering through testing and deployment."
                 ),
                 problem_statement=(
-                    "Government-sector enterprise workflows require reliable, auditable software "
-                    "translated accurately from complex stakeholder and operational requirements."
+                    "Government municipal platforms like e-Nagarpalika 2.0 require reliable, auditable "
+                    "workflows for Door-to-Door operations and Trade License processing."
                 ),
                 technical_solution=(
-                    "Executed full-cycle software engineering across requirement analysis, "
-                    "implementation planning, backend and frontend development, MariaDB/SQL database "
-                    "operations, testing, and deployment support."
+                    "Engineered full-cycle application logic, frontend workflows, and MariaDB/SQL database "
+                    "operations for the e-Nagarpalika 2.0 Door-to-Door and Trade License modules, including "
+                    "debugging, stakeholder feedback enhancements, and deployment support."
                 ),
                 tech_stack=["Python", "JavaScript", "Frappe Framework", "MariaDB", "SQL"],
                 architecture_mermaid=(
                     "flowchart LR\n"
                     "  Req[Client Requirements] --> Analysis[Requirement Analysis]\n"
                     "  Analysis --> Arch[Architecture & Planning]\n"
-                    "  Arch --> Dev[Development]\n"
+                    "  Arch --> Dev[Door-to-Door & Trade License Modules]\n"
                     "  Dev --> Test[Testing]\n"
                     "  Test --> Deploy[Implementation & Deployment]\n"
                     "  Deploy --> Delivery[Client Delivery]"
                 ),
                 features=[
-                    "Client requirement gathering and technical translation",
-                    "Full-stack application logic and MariaDB/SQL database operations",
-                    "Testing, stakeholder feedback integration, and deployment support",
+                    "e-Nagarpalika 2.0 — Door-to-Door municipal workflow module",
+                    "e-Nagarpalika 2.0 — Trade License registration, renewal & management module",
+                    "Full-stack application logic, MariaDB/SQL operations, testing & deployment",
                 ],
                 screenshots=[],
-                challenges=["Aligning enterprise technical implementations with evolving stakeholder requirements"],
-                outcomes=["Status: Professional Experience · Contributed across the complete SDLC at Netlink"],
+                challenges=["Aligning e-Nagarpalika 2.0 Door-to-Door & Trade License workflows with evolving government stakeholder requirements"],
+                outcomes=["Primary Government Project · Delivered Door-to-Door and Trade License modules in e-Nagarpalika 2.0 across the complete SDLC"],
                 is_featured=True,
                 is_published=True,
                 is_verified=True,
