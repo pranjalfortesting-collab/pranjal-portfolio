@@ -1,3 +1,4 @@
+from difflib import SequenceMatcher
 import hashlib
 import math
 import re
@@ -50,12 +51,22 @@ def chunk_text(text: str, max_chars: int = 380, overlap: int = 50) -> List[str]:
         return [cleaned]
     chunks: List[str] = []
     start = 0
-    while start < len(cleaned):
-        end = min(len(cleaned), start + max_chars)
+    n = len(cleaned)
+    while start < n:
+        end = min(n, start + max_chars)
+        if end < n:
+            space_idx = cleaned.rfind(" ", start + max_chars // 2, end)
+            if space_idx > start:
+                end = space_idx
         chunks.append(cleaned[start:end].strip())
-        if end == len(cleaned):
+        if end == n:
             break
-        start = max(0, end - overlap)
+        next_start = max(0, end - overlap)
+        if next_start > 0 and cleaned[next_start - 1] != " ":
+            space_next = cleaned.find(" ", next_start, end)
+            if space_next != -1:
+                next_start = space_next + 1
+        start = next_start if next_start > start else end
     return chunks
 
 
@@ -107,12 +118,71 @@ def cosine_similarity(a: List[float], b: List[float]) -> float:
     return dot / (na * nb)
 
 
+_STOPWORDS = {
+    "how", "many", "much", "what", "which", "who", "where", "when", "why",
+    "is", "are", "was", "were", "do", "does", "did", "can", "could", "would",
+    "should", "have", "has", "had", "the", "a", "an", "in", "on", "at", "for",
+    "of", "to", "with", "about", "tell", "me", "give", "show", "you", "your",
+    "he", "his", "pranjal", "shrivastava", "i", "my", "we", "they", "it",
+}
+
+_QUERY_ALIASES: Dict[str, Tuple[str, ...]] = {
+    "exprince": ("experience", "years", "career"),
+    "exprience": ("experience", "years", "career"),
+    "experince": ("experience", "years", "career"),
+    "experience": ("experience", "years", "career"),
+    "exp": ("experience", "years", "career"),
+    "yr": ("years", "experience"),
+    "yrs": ("years", "experience"),
+    "year": ("years", "experience"),
+    "years": ("years", "experience"),
+    "proj": ("project", "projects"),
+    "projs": ("project", "projects"),
+    "skil": ("skill", "skills"),
+    "tech": ("technology", "stack", "skills"),
+    "gov": ("government", "e-nagarpalika", "municipal", "ulb"),
+    "govt": ("government", "e-nagarpalika", "municipal", "ulb"),
+    "government": ("government", "e-nagarpalika", "municipal", "ulb"),
+    "nagarpalika": ("e-nagarpalika", "door-to-door", "trade", "license"),
+    "hire": ("availability", "contact", "email"),
+    "reach": ("contact", "email", "linkedin"),
+    "cv": ("resume", "experience", "career"),
+    "resume": ("resume", "experience", "career"),
+}
+
+
+def _extract_query_tokens(query: str) -> List[str]:
+    raw = re.findall(r"[a-z0-9_+#.-]+", query.lower())
+    filtered = [t for t in raw if t not in _STOPWORDS]
+    tokens = filtered or raw
+    expanded: List[str] = []
+    seen = set()
+    for tok in tokens:
+        for cand in (tok, *_QUERY_ALIASES.get(tok, ())):
+            if cand not in seen:
+                seen.add(cand)
+                expanded.append(cand)
+    return expanded
+
+
 def lexical_overlap_score(query: str, text: str) -> float:
-    q_tokens = set(re.findall(r"[a-z0-9_+#.-]+", query.lower()))
-    t_tokens = set(re.findall(r"[a-z0-9_+#.-]+", text.lower()))
+    q_tokens = _extract_query_tokens(query)
     if not q_tokens:
         return 0.0
-    return len(q_tokens & t_tokens) / len(q_tokens)
+    t_tokens = set(re.findall(r"[a-z0-9_+#.-]+", text.lower())) - _STOPWORDS
+    if not t_tokens:
+        return 0.0
+    matched = 0.0
+    for qt in q_tokens:
+        if qt in t_tokens:
+            matched += 1.0
+        elif len(qt) >= 4 and any(
+            tt.startswith(qt[:4]) or SequenceMatcher(None, qt, tt).ratio() >= 0.78
+            for tt in t_tokens
+            if len(tt) >= 4
+        ):
+            matched += 0.8
+    return min(1.0, matched / len(q_tokens))
 
 
 async def rebuild_knowledge_index(db: AsyncSession) -> int:
@@ -279,7 +349,8 @@ async def retrieve_chunks(
         ]
         _CHUNK_CACHE[bind_key] = cached
 
-    q_emb = await compute_embedding(query)
+    expanded_query = " ".join(_extract_query_tokens(query)) or query
+    q_emb = await compute_embedding(expanded_query)
     scored: List[Tuple[float, Dict[str, Any]]] = []
     for ch in cached:
         if source_type and ch["source_type"] != source_type:
@@ -291,13 +362,18 @@ async def retrieve_chunks(
             continue
         vec_score = cosine_similarity(q_emb, ch["embedding_json"])
         lex_score = lexical_overlap_score(query, f"{ch['title']} {ch['content']}")
-        title_boost = 0.15 * lexical_overlap_score(query, ch["title"])
+        title_boost = 0.20 * lexical_overlap_score(query, ch["title"])
         combined = 0.40 * vec_score + 0.60 * lex_score + title_boost
         scored.append((combined, ch))
 
     scored.sort(key=lambda item: item[0], reverse=True)
     results = []
-    for score, ch in scored[:top_k]:
+    seen_sources = set()
+    for score, ch in scored:
+        source_key = (ch["source_type"], ch["source_id"])
+        if source_key in seen_sources:
+            continue
+        seen_sources.add(source_key)
         results.append({
             "id": ch["id"],
             "source_type": ch["source_type"],
@@ -307,4 +383,6 @@ async def retrieve_chunks(
             "score": round(score, 4),
             "metadata": ch["metadata_json"],
         })
+        if len(results) >= top_k:
+            break
     return results

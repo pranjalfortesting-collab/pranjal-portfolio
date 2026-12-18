@@ -39,15 +39,24 @@ async def check_daily_token_quota(db: AsyncSession) -> bool:
     return total_today < settings.AI_DAILY_TOKEN_LIMIT
 
 
+def _clean_snippet(text: str, max_len: int = 240) -> str:
+    cleaned = " ".join(text.replace("## ", "").replace("# ", "").split())
+    if len(cleaned) <= max_len:
+        return cleaned
+    cut = cleaned.rfind(" ", 0, max_len)
+    if cut < max_len // 2:
+        cut = max_len
+    return cleaned[:cut].rstrip(" ,;:") + "..."
+
+
 def _build_deterministic_answer(query: str, chunks: list[dict[str, Any]]) -> str:
     if not chunks or chunks[0]["score"] < 0.08:
         return (
-            "I don't have verified portfolio data answering that specific question. "
-            "Pranjal Shrivastava's verified profile covers Frappe/ERPNext development, Python/FastAPI "
-            "backends, municipal revenue & trade licensing systems, multi-store POS, and travel "
-            "workflows. You can reach out via the Contact page for additional details."
+            "I don't have verified portfolio data answering that specific question.\n\n"
+            "- **Core Focus:** Frappe/ERPNext, e-Nagarpalika 2.0 (Door-to-Door & Trade License), Python/FastAPI, and Applied AI.\n"
+            "- **Contact:** pranjal.shrivastava.dev@gmail.com"
         )
-    lines = ["Based on Pranjal Shrivastava's verified portfolio records:\n"]
+    lines = ["Here is what Pranjal Shrivastava's verified profile covers:\n"]
     seen_titles = set()
     for ch in chunks[:3]:
         if ch["score"] < 0.05:
@@ -56,7 +65,8 @@ def _build_deterministic_answer(query: str, chunks: list[dict[str, Any]]) -> str
         if title in seen_titles:
             continue
         seen_titles.add(title)
-        lines.append(f"- **{title}**: {ch['content']}")
+        lines.append(f"- **{title}:** {_clean_snippet(ch['content'])}")
+    lines.append("\nReach out at **pranjal.shrivastava.dev@gmail.com** for project or hiring inquiries.")
     return "\n".join(lines)
 
 
