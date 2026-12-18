@@ -196,7 +196,11 @@ function PortfolioWorldContent({
   const advanceRef=useRef(advance);
   React.useLayoutEffect(()=>{advanceRef.current=advance;});
   const tick=useCallback((dt:number)=>advanceRef.current(dt),[]);
-  const recover=useCallback(()=>setMode("2d"),[]);
+  const ignoreContextLossRef = useRef(false);
+  const recover=useCallback(()=>{
+    if (ignoreContextLossRef.current) return;
+    setMode("2d");
+  },[]);
 
   if (mode === "classic") {
     return (
@@ -205,9 +209,10 @@ function PortfolioWorldContent({
           <button
             type="button"
             onClick={() => {
+              ignoreContextLossRef.current = false;
               window.history.replaceState(null, "", window.location.pathname);
               window.scrollTo({ top: 0, behavior: "instant" });
-              setMode("2d");
+              setMode(has3D ? "3d" : "2d");
             }}
             className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-sky-400/50 bg-slate-950/90 px-4 py-2.5 text-xs font-bold text-sky-200 shadow-xl backdrop-blur-md transition hover:scale-105 hover:bg-sky-500 hover:text-slate-950"
           >
@@ -281,6 +286,7 @@ function PortfolioWorldContent({
           setCameraMode((prev) => (prev === "chase" ? "top" : "chase"))
         }
         onSwitchClassic={() => {
+          ignoreContextLossRef.current = true;
           manual();
           autopilotTargetRef.current = null;
           setMode("classic");
